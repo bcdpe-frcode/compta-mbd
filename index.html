@@ -45,6 +45,8 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:11px 20px;border-radius:99px;box-shadow:0 8px 28px #0005;z-index:30;animation:pop .25s}@keyframes pop{from{opacity:0;transform:translate(-50%,12px)}}
 @media(max-width:820px){.layout{flex-direction:column}nav#nav{flex-direction:row;width:100%;flex:none;position:static;max-height:none;min-height:0;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--bd)}nav#nav button{width:auto;white-space:nowrap}.content{width:100%}}
 @media print{.layout{display:block}body[data-pr] .lst:not(.pr){display:none!important}.pagetitle{display:none}}
+.bd{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--bd)}.bd.ok{color:var(--ok);border-color:var(--ok)}.bd.warn{color:#c77700;border-color:#c77700}.bd.late{color:var(--ko);border-color:var(--ko)}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border:1px solid var(--bd);border-radius:99px;font-size:12px;margin:2px 4px 2px 0}
 @media(max-width:640px){main{padding:0 10px}header{padding:10px 12px}header h1{font-size:15px}.logo{height:34px}.row>label{flex:1 1 45%}.row input,.row select,.row textarea{width:100%!important;min-width:0!important}nav{overflow-x:auto;flex-wrap:nowrap;padding:6px 10px}nav button{white-space:nowrap}.kpi b{font-size:18px}}
 @media print{.only-print{display:block}#printHead{display:flex;align-items:center;gap:16px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}.sign{display:flex!important;justify-content:space-around;margin-top:70px}.sub:not(.on){display:none}}
 @media print{header,nav,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}:root{--ok:#000;--ko:#000;--bd:#bbb;--bg:#eee;--mut:#444}}
@@ -80,6 +82,7 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
   <label>🏷 Événement<select id="fEv"></select></label>
   <label>Compte<select id="fCompte"><option value="">Tous</option><option value="C">💶 Caisse</option><option value="B">🏦 Banque</option></select></label>
   <label>👤 Client<select id="fCli"></select></label>
+  <label>📎 Justificatif<select id="fPj"><option value="">Tous</option><option value="sans">Sans pièce jointe</option><option value="avec">Avec pièce jointe</option></select></label>
   <label>Recherche<input id="fQ" placeholder="libellé, pièce…"></label>
   <button class="b" onclick="resetF()">Réinitialiser</button></div></div>
  <div class="card tw"><table id="opsTbl"></table></div>
@@ -97,7 +100,10 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
   <label>Montant (€)<input id="oMt" inputmode="decimal" style="width:110px"></label>
   <label>Mode de règlement<select id="oMode"><option>CB</option><option>Virement</option><option>Chèque</option><option>Espèces</option><option>Prélèvement</option><option>Paiement en ligne</option><option>Autre</option></select></label>
   <label>Compte<input id="oCompte" readonly style="width:110px"></label>
-  <label>Pièce justificative<input id="oPiece" placeholder="ex. FAC-2026-014" style="width:160px"></label>
+  <label>Référence de la pièce<input id="oPiece" placeholder="ex. FAC-2026-014" style="width:160px"></label>
+  <label>🧾 Règle la facture<select id="oFac" onchange="facPick()" style="max-width:260px"></select></label>
+  <label style="flex:1 1 100%">📎 Justificatifs (photo ou PDF — plusieurs possibles)<input type="file" id="oFile" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
+  <div id="pjList" style="flex:1 1 100%"></div>
   <button class="b p" onclick="saveOp()">Enregistrer</button><button class="b" onclick="resetForm()">Annuler</button>
  </div></div>
 
@@ -156,15 +162,37 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
  <div class="card"><h3 style="margin-top:0">Journal des clôtures et déverrouillages</h3><div class="tw"><table id="xLog"></table></div></div>
 </section>
 
+<section class="tab" id="t-factures">
+ <div class="kpis" id="fcK"></div>
+ <div class="card"><h3 style="margin-top:0" id="fcFt">🧾 Nouvelle facture</h3><div class="row">
+  <label>Type<select id="fcType"><option value="C">📤 Facture client (à encaisser)</option><option value="D">📥 Facture fournisseur (à payer)</option></select></label>
+  <label>N°<input id="fcNum" style="width:130px"></label><label>Date<input type="date" id="fcDate"></label><label>Échéance<input type="date" id="fcEch"></label>
+  <label>Client / tiers<select id="fcCli"></select></label>
+  <label style="flex:1;min-width:180px">Libellé<input id="fcLib"></label><label>Montant TTC (€)<input id="fcMt" inputmode="decimal" style="width:110px"></label>
+  <button class="b p" onclick="saveFac()">Enregistrer</button><button class="b" onclick="resetFac()">Annuler</button></div>
+  <p class="mut" style="margin-bottom:0">En comptabilité de trésorerie, une facture n'est ni une recette ni une dépense : elle le devient quand le règlement est enregistré (bouton « Régler » → onglet Saisie, la facture est alors rattachée à l'opération). Les factures non soldées sont reprises automatiquement comme créances ou dettes dans le bilan.</p></div>
+ <div class="card noprint"><div class="row"><label>Statut<select id="ffSt" onchange="renderFac()"><option value="">Toutes</option><option value="open">Ouvertes</option><option value="late">En retard</option><option value="paid">Soldées</option></select></label><label>Recherche<input id="ffQ" oninput="renderFac()" placeholder="🔎 n°, tiers, libellé…"></label></div></div>
+ <div class="card tw"><table id="fcTbl"></table></div>
+</section>
+
+<section class="tab" id="t-rappro">
+ <div class="card noprint"><h3 style="margin-top:0">🏦 Rapprochement bancaire</h3>
+  <p class="mut">Comparez les opérations de l'application avec le relevé de votre banque : cochez chaque ligne retrouvée sur le relevé. Quand l'écart est à zéro, validez le relevé. Les paiements en espèces (caisse) ne sont pas concernés.</p>
+  <div class="row"><label>Relevé en cours<select id="rSel" onchange="rpSel(this.value)" style="min-width:240px"></select></label>
+   <label>Date du nouveau relevé<input type="date" id="rDate"></label><label>Solde de fin de relevé (€)<input id="rSolde" inputmode="decimal" style="width:130px"></label>
+   <button class="b p" onclick="rpAdd()">➕ Nouveau relevé</button></div></div>
+ <div id="rBody"></div>
+</section>
+
 <section class="tab" id="t-docs">
  <div class="card noprint"><div class="row">
-  <label>Document<select id="dType" onchange="renderDoc()"><option value="journal">📒 Livre-journal (tous comptes)</option><option value="caisse">💶 Journal de caisse (recettes et paiements en espèces)</option><option value="banque">🏦 Journal de banque</option><option value="cr">📊 Compte de résultat simplifié</option><option value="bilan">⚖️ Bilan simplifié</option><option value="events">🎪 Bilan par événement</option><option value="clients">🤝 Synthèse par client</option></select></label>
+  <label>Document<select id="dType" onchange="renderDoc()"><option value="journal">📒 Livre-journal (tous comptes)</option><option value="caisse">💶 Journal de caisse (recettes et paiements en espèces)</option><option value="banque">🏦 Journal de banque</option><option value="cr">📊 Compte de résultat simplifié</option><option value="bilan">⚖️ Bilan simplifié</option><option value="events">🎪 Bilan par événement</option><option value="factures">🧾 Échéancier des factures</option><option value="clients">🤝 Synthèse par client</option></select></label>
   <button class="b p" onclick="window.print()">PDF (imprimer)</button>
   <button class="b" onclick="exportDoc('csv')">CSV</button>
   <button class="b" onclick="exportDoc('xls')">Excel</button></div>
   <p class="mut" style="margin-bottom:0">Pour le PDF : dans la fenêtre d'impression, choisir « Enregistrer au format PDF ».</p></div>
  <div class="card"><h2 id="dTitle"></h2><p class="mut" id="dSub"></p><div class="tw"><table id="dTbl"></table></div></div>
- <div class="card noprint" id="engBox"><h3 style="margin-top:0">Créances &amp; dettes à la clôture (pour le bilan)</h3>
+ <div class="card noprint" id="engBox"><h3 style="margin-top:0">Créances &amp; dettes à la clôture (pour le bilan)</h3><p class="mut">Les factures non soldées de l'onglet Factures sont ajoutées automatiquement (étiquette « auto »). Ajoutez ici les autres créances ou dettes.</p>
   <div class="row"><label>Type<select id="eType"><option value="C">Créance (à recevoir)</option><option value="D">Dette (à payer)</option></select></label>
   <label>Libellé<input id="eLib"></label><label>Montant (€)<input id="eMt" inputmode="decimal" style="width:110px"></label>
   <button class="b p" onclick="addEng()">Ajouter</button></div><div class="tw"><table id="engTbl"></table></div></div>
@@ -186,7 +214,7 @@ const fdate=d=>d?d.split('-').reverse().join('/'):'';
 const today=()=>new Date().toISOString().slice(0,10);
 
 function defaults(){const y=new Date().getFullYear(),c=(n,s)=>({id:'cat_'+n.toLowerCase().replace(/[^a-z]+/g,''),nom:n,sens:s});
- return{assoc:'Métro, Bulles et Dodo',siret:'923 985 832 00016',ape:'94.99Z',rna:'W941019058',adresse:'13 rue Paul Vaillant-Couturier, 94700 Maisons-Alfort',bureau:[],decisions:[],adherents:[],del:[],events:[],caisseInit:0,banqueInit:0,clients:[{id:'cli_particulier',nom:'Particulier',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : particuliers non identifiés'},{id:'cli_organisme',nom:'Entreprise / organisme (divers)',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : organismes non identifiés'}],exos:[{id:'exo_'+y+'-01-01',nom:String(y),debut:y+'-01-01',fin:y+'-12-31',closed:false,log:[]}],debut:y+'-01-01',fin:y+'-12-31',soldeInit:0,
+ return{assoc:'Métro, Bulles et Dodo',siret:'923 985 832 00016',ape:'94.99Z',rna:'W941019058',adresse:'13 rue Paul Vaillant-Couturier, 94700 Maisons-Alfort',bureau:[],decisions:[],adherents:[],del:[],events:[],factures:[],releves:[],caisseInit:0,banqueInit:0,clients:[{id:'cli_particulier',nom:'Particulier',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : particuliers non identifiés'},{id:'cli_organisme',nom:'Entreprise / organisme (divers)',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : organismes non identifiés'}],exos:[{id:'exo_'+y+'-01-01',nom:String(y),debut:y+'-01-01',fin:y+'-12-31',closed:false,log:[]}],debut:y+'-01-01',fin:y+'-12-31',soldeInit:0,
  cats:[c('Cotisations','R'),c('Dons','R'),c('Subventions','R'),c('Événements / manifestations','R'),c('Ventes (buvette, boutique)','R'),c('Autres produits','R'),
  c('Achats de matériel','D'),c('Fournitures et petit équipement','D'),c('Frais de déplacement','D'),c('Assurance','D'),c('Location de salles / matériel','D'),c('Communication','D'),c('Frais bancaires','D'),c('Rémunérations et charges sociales','D'),c('Autres charges','D')],
  ops:[],eng:[]}}
@@ -217,7 +245,7 @@ function rangeAfter(e){const d=new Date(e.fin+'T00:00:00Z');d.setUTCDate(d.getUT
 function addExo(nom,debut,fin){const o={id:'exo_'+debut,nom,debut,fin,closed:false,log:[]};S.exos.push(o);return o}
 
 /* Navigation */
-const TABS=[['dash','📊','Tableau de bord'],['saisie','✍️','Saisie'],['events','🎪','Événements'],['clients','🤝','Clients'],['adherents','🎟️','Adhérents'],['bureau','🏛️','Bureau'],['docs','📚','Documents comptables'],['exos','📅','Exercices'],['perso','🎨','Personnalisation']];
+const TABS=[['dash','📊','Tableau de bord'],['saisie','✍️','Saisie'],['factures','🧾','Factures'],['events','🎪','Événements'],['clients','🤝','Clients'],['adherents','🎟️','Adhérents'],['bureau','🏛️','Bureau'],['docs','📚','Documents comptables'],['rappro','🏦','Rapprochement'],['exos','📅','Exercices'],['perso','🎨','Personnalisation']];
 $('nav').innerHTML=TABS.map(([k,ic,l])=>`<button data-k="${k}" onclick="show('${k}')"><span class="ic">${ic}</span>${l}</button>`).join('');
 function show(k){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+k));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const t=TABS.find(x=>x[0]===k);if(t)$('pageTitle').textContent=t[1]+' '+t[2];renderAll();scrollTo(0,0)}
@@ -226,31 +254,34 @@ function show(k){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle
 let editId=null;
 function fillCatSelect(sel,sens,all){sel.innerHTML=(all?'<option value="">Toutes</option>':'')+S.cats.filter(c=>!sens||c.sens===sens).map(c=>`<option value="${c.id}">${catIc(c.nom)} ${esc(c.nom)}</option>`).join('')}
 $('oSens').onchange=()=>fillCatSelect($('oCat'),$('oSens').value);
-function resetForm(){if(editId&&$('oEv'))$('oEv').value='';editId=null;$('formTitle').textContent='✍️ Nouvelle opération';$('oDate').value=defDate();$('oLib').value='';$('oMt').value='';$('oPiece').value='';$('oCli').value='';fillCatSelect($('oCat'),$('oSens').value);updCompte()}
-function saveOp(){const o={id:editId||uid(),date:$('oDate').value,sens:$('oSens').value,cat:$('oCat').value,ev:$('oEv').value,cli:$('oCli').value,lib:$('oLib').value.trim(),montant:Math.abs(num($('oMt').value)),mode:$('oMode').value,piece:$('oPiece').value.trim()};
+function resetForm(){if(editId&&$('oEv'))$('oEv').value='';editId=null;$('formTitle').textContent='✍️ Nouvelle opération';$('oDate').value=defDate();$('oLib').value='';$('oMt').value='';$('oPiece').value='';$('oCli').value='';oPj=[];pending=[];renderPj();$('oFac').value='';fillCatSelect($('oCat'),$('oSens').value);updCompte()}
+async function saveOp(){const o={id:editId||uid(),date:$('oDate').value,sens:$('oSens').value,cat:$('oCat').value,ev:$('oEv').value,cli:$('oCli').value,fac:$('oFac').value,lib:$('oLib').value.trim(),montant:Math.abs(num($('oMt').value)),mode:$('oMode').value,piece:$('oPiece').value.trim()};
  if(!o.date||!o.lib||!o.montant||!o.cat)return alert('Date, libellé, montant et typologie sont obligatoires.');
  {const lk=lockedAt(o.date),old=editId&&S.ops.find(x=>x.id===editId),lk2=old&&lockedAt(old.date);
   if(lk||lk2)return alert("L'exercice "+(lk||lk2).nom+" est clôturé 🔒. Déverrouillez-le (onglet « Exercices ») pour modifier.");
   if(o.date<XD()||o.date>XF())return alert("La date doit être comprise dans l'exercice sélectionné ("+X().nom+" : "+fdate(XD())+" → "+fdate(XF())+"). Changez d'exercice en haut de la page si besoin.")}
+ {const old=editId&&S.ops.find(x=>x.id===editId);o.pj=[...oPj];
+  if(pending.length){try{for(const p of pending){await pjPut(p.id,p.blob);o.pj.push({id:p.id,name:p.name,type:p.type,size:p.size})}}catch(e){return alert("Impossible d'enregistrer le justificatif sur cet appareil : "+(e.message||e))}}
+  if(old){(old.pj||[]).filter(p=>!o.pj.some(q=>q.id===p.id)).forEach(p=>pjDel(p.id));if(old.pt&&old.montant===o.montant&&old.sens===o.sens&&acct(old)===acct(o))o.pt=old.pt}}
  if(editId)S.ops=S.ops.map(x=>x.id===editId?o:x);else S.ops.push(o);
  save();resetForm();show('dash');toast('✅ Opération enregistrée !');if(o.mode==='Espèces'&&o.sens==='D'&&closeAcc('C',X())<0)setTimeout(()=>alert("⚠ Le solde de la caisse est négatif ("+eur(closeAcc('C',X()))+") : vérifiez vos saisies en espèces ou l'encours initial de la caisse."),50)}
 function editOp(id){const o=S.ops.find(x=>x.id===id),lk=lockedAt(o.date);if(lk)return alert("L'exercice "+lk.nom+" est clôturé 🔒. Déverrouillez-le pour modifier.");editId=id;show('saisie');$('formTitle').textContent='✏️ Modifier l\'opération';
- $('oDate').value=o.date;$('oSens').value=o.sens;fillCatSelect($('oCat'),o.sens);$('oCat').value=o.cat;$('oEv').value=o.ev||'';$('oCli').value=o.cli||'';$('oMode').value=o.mode;updCompte();$('oLib').value=o.lib;$('oMt').value=o.montant;$('oMode').value=o.mode;$('oPiece').value=o.piece}
-function delOp(id){const od=S.ops.find(o=>o.id===id),lk=od&&lockedAt(od.date);if(lk)return alert("L'exercice "+lk.nom+" est clôturé 🔒. Déverrouillez-le pour supprimer.");if(confirm('Supprimer cette opération ?')){tomb(id);S.ops=S.ops.filter(o=>o.id!==id);save();renderAll()}}
+ $('oDate').value=o.date;$('oSens').value=o.sens;fillCatSelect($('oCat'),o.sens);$('oCat').value=o.cat;$('oEv').value=o.ev||'';$('oCli').value=o.cli||'';oPj=[...(o.pj||[])];pending=[];renderPj();$('oFac').value=o.fac||'';$('oMode').value=o.mode;updCompte();$('oLib').value=o.lib;$('oMt').value=o.montant;$('oMode').value=o.mode;$('oPiece').value=o.piece}
+function delOp(id){const od=S.ops.find(o=>o.id===id),lk=od&&lockedAt(od.date);if(lk)return alert("L'exercice "+lk.nom+" est clôturé 🔒. Déverrouillez-le pour supprimer.");if(confirm('Supprimer cette opération ?')){(od.pj||[]).forEach(p=>pjDel(p.id));tomb(id);S.ops=S.ops.filter(o=>o.id!==id);save();renderAll()}}
 
 /* Tableau de bord */
-function resetF(){$('fFrom').value=XD();$('fTo').value=XF();$('fSens').value='';$('fCat').value='';$('fEv').value='';$('fCompte').value='';$('fCli').value='';$('fQ').value='';renderDash()}
-['fFrom','fTo','fSens','fCat','fEv','fCompte','fCli','fQ'].forEach(i=>$(i).addEventListener('input',()=>renderDash()));
+function resetF(){$('fFrom').value=XD();$('fTo').value=XF();$('fSens').value='';$('fCat').value='';$('fEv').value='';$('fCompte').value='';$('fCli').value='';$('fPj').value='';$('fQ').value='';renderDash()}
+['fFrom','fTo','fSens','fCat','fEv','fCompte','fCli','fPj','fQ'].forEach(i=>$(i).addEventListener('input',()=>renderDash()));
 function renderDash(){renderCharts();
  {const h=new Date().getHours(),hi=h>=5&&h<18?'☀️ Bonjour':'🌆 Bonsoir';
-  $('banner').innerHTML=`<div class="bn"><div><b>${hi} !</b> ${esc(S.assoc)} · exercice ${esc(X().nom)}<br><small>${exoOps(X()).length} opération(s) sur cet exercice</small></div><button class="b p" onclick="show('saisie')">✍️ Nouvelle opération</button></div>`}
+  $('banner').innerHTML=`<div class="bn"><div><b>${hi} !</b> ${esc(S.assoc)} · exercice ${esc(X().nom)}<br><small>${exoOps(X()).length} opération(s) sur cet exercice${bnExtra()}</small></div><button class="b p" onclick="show('saisie')">✍️ Nouvelle opération</button></div>`}
  const tC=closeAcc('C',X()),tB=closeAcc('B',X()),tot=tC+tB;
- const q=$('fQ').value.toLowerCase(),f=$('fFrom').value,t=$('fTo').value,s=$('fSens').value,c=$('fCat').value,ev=$('fEv').value,cp=$('fCompte').value,cl=$('fCli').value;
- const L=S.ops.filter(o=>(!f||o.date>=f)&&(!t||o.date<=t)&&(!s||o.sens===s)&&(!c||o.cat===c)&&(!ev||o.ev===ev)&&(!cp||acct(o)===cp)&&(!cl||o.cli===cl)&&(!q||(o.lib+o.piece+evName(o.ev)+cliName(o.cli)).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
+ const q=$('fQ').value.toLowerCase(),f=$('fFrom').value,t=$('fTo').value,s=$('fSens').value,c=$('fCat').value,ev=$('fEv').value,cp=$('fCompte').value,cl=$('fCli').value,pj=$('fPj').value;
+ const L=S.ops.filter(o=>(!f||o.date>=f)&&(!t||o.date<=t)&&(!s||o.sens===s)&&(!c||o.cat===c)&&(!ev||o.ev===ev)&&(!cp||acct(o)===cp)&&(!cl||o.cli===cl)&&(!pj||(pj==='sans')!==!!(o.pj&&o.pj.length))&&(!q||(o.lib+o.piece+evName(o.ev)+cliName(o.cli)).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
  const R=L.filter(o=>o.sens==='R').reduce((a,o)=>a+o.montant,0),D=L.filter(o=>o.sens==='D').reduce((a,o)=>a+o.montant,0);
  $('kpis').innerHTML=`<div class="card kpi"><small>💰 ${X().closed?"Solde de clôture":X().id===curExo().id?"Solde actuel":"Solde fin d'exercice"}</small><b class="${tot<0?'d':''}">${eur(tot)}</b></div><div class="card kpi"><small>💶 Caisse (espèces)</small><b class="${tC<0?'d':''}">${eur(tC)}</b></div><div class="card kpi"><small>🏦 Banque</small><b class="${tB<0?'d':''}">${eur(tB)}</b></div><div class="card kpi"><small>📈 Recettes (filtre)</small><b class="r">${eur(R)}</b></div><div class="card kpi"><small>📉 Dépenses (filtre)</small><b class="d">${eur(D)}</b></div><div class="card kpi"><small>⚖️ Résultat (filtre)</small><b>${eur(R-D)}</b></div>`;
- $('opsTbl').innerHTML=`<tr><th>Date</th><th>Libellé</th><th>Typologie</th><th>Client / tiers</th><th>Événement</th><th>Règlement</th><th>Compte</th><th>Pièce</th><th class="n">Montant</th><th></th></tr>`+
- (L.map(o=>`<tr><td>${fdate(o.date)}</td><td>${esc(o.lib)}</td><td><span class="tag">${catIc(catName(o.cat))} ${esc(catName(o.cat))}</span></td><td>${esc(cliName(o.cli))}</td><td>${o.ev?`<span class="tag">🏷 ${esc(evName(o.ev))}</span>`:''}</td><td>${modeIc(o.mode)} ${o.mode}</td><td>${acct(o)==='C'?'💶 Caisse':'🏦 Banque'}</td><td>${esc(o.piece)}</td><td class="n ${o.sens==='R'?'r':'d'}">${o.sens==='R'?'+':'−'}${eur(o.montant)}</td><td>${lockedAt(o.date)?'🔒':`<button class="b" onclick="editOp('${o.id}')">✎</button> <button class="b x" onclick="delOp('${o.id}')">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="10" class="mut">Aucune opération.</td></tr>');
+ $('opsTbl').innerHTML=`<tr><th>Date</th><th>Libellé</th><th>Typologie</th><th>Client / tiers</th><th>Événement</th><th>Règlement</th><th>Compte</th><th>Pièce</th><th>PJ</th><th class="n">Montant</th><th></th></tr>`+
+ (L.map(o=>`<tr><td>${fdate(o.date)}</td><td>${esc(o.lib)}</td><td><span class="tag">${catIc(catName(o.cat))} ${esc(catName(o.cat))}</span></td><td>${esc(cliName(o.cli))}</td><td>${o.ev?`<span class="tag">🏷 ${esc(evName(o.ev))}</span>`:''}</td><td>${modeIc(o.mode)} ${o.mode}</td><td>${acct(o)==='C'?'💶 Caisse':'🏦 Banque'}</td><td>${esc(o.piece)}${o.fac?` <span class="tag">🧾 ${esc(facNum(o.fac))}</span>`:''}</td><td>${(o.pj||[]).map((p,i)=>`<button class="b" onclick="openPjOp('${o.id}',${i})" title="${esc(p.name)}">📎${o.pj.length>1?i+1:''}</button>`).join('')||'<span class="mut">—</span>'}</td><td class="n ${o.sens==='R'?'r':'d'}">${o.sens==='R'?'+':'−'}${eur(o.montant)}</td><td>${lockedAt(o.date)?'🔒':`<button class="b" onclick="editOp('${o.id}')">✎</button> <button class="b x" onclick="delOp('${o.id}')">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="11" class="mut">Aucune opération.</td></tr>');
 }
 
 /* Typologies */
@@ -275,6 +306,8 @@ function buildDoc(type){const ops=exOps(),sub=`${S.assoc} — Exercice ${X().nom
   S.clients.slice().sort((a,b)=>(a.type||'').localeCompare(b.type||'')||a.nom.localeCompare(b.nom)).forEach(c=>{const [n,r,d]=sm(ops.filter(o=>o.cli===c.id));rows.push([c.nom,c.type||'',String(n),g(r),g(d),g(r-d)])});
   const [n0,r0,d0]=sm(ops.filter(o=>!o.cli||!S.clients.some(c=>c.id===o.cli))),[n1,r1,d1]=sm(ops);rows.push(['Sans client associé','',String(n0),g(r0),g(d0),g(r0-d0)],['TOTAL','',String(n1),g(r1),g(d1),g(r1-d1)]);
   return{title:'Synthèse par client',sub,head:['Client / tiers','Type','Opérations','Recettes (€)','Dépenses (€)','Solde (€)'],rows,numCols:[2,3,4,5]};}
+ if(type==='factures'){const g=n=>n.toFixed(2).replace('.',','),rows=S.factures.filter(f=>facRest(f)>0.004||(f.date>=XD()&&f.date<=XF())).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date)).map(f=>{const r=facRest(f);return[f.num||'',f.type==='C'?'À encaisser':'À payer',cliName(f.tiers)||f.lib,fdate(f.date),fdate(f.ech),g(f.montant),g(f.montant-r),g(r),facSt(f)[1].replace(/^\S+\s/,'')]});
+  return{title:'Échéancier des factures',sub,head:['N°','Type','Tiers','Date','Échéance','Montant (€)','Réglé (€)','Reste dû (€)','Statut'],rows,numCols:[5,6,7]};}
  if(type==='events'){const g=n=>n.toFixed(2).replace('.',','),rows=[],sm=L=>[L.length,L.filter(o=>o.sens==='R').reduce((a,o)=>a+o.montant,0),L.filter(o=>o.sens==='D').reduce((a,o)=>a+o.montant,0)];
   S.events.slice().sort((a,b)=>(a.debut||'').localeCompare(b.debut||'')).forEach(e=>{const [n,r,d]=sm(ops.filter(o=>o.ev===e.id));rows.push([e.nom,fdate(e.debut)+(e.fin&&e.fin!==e.debut?' → '+fdate(e.fin):''),vLabel(e),String(n),g(r),g(d),g(r-d)])});
   const [n0,r0,d0]=sm(ops.filter(o=>!o.ev)),[n1,r1,d1]=sm(ops);rows.push(['Hors événement','','',String(n0),g(r0),g(d0),g(r0-d0)],['TOTAL','','',String(n1),g(r1),g(d1),g(r1-d1)]);
@@ -285,7 +318,7 @@ function buildDoc(type){const ops=exOps(),sub=`${S.assoc} — Exercice ${X().nom
  const f=n=>n.toFixed(2).replace('.',',');
  if(type==='cr'){const rows=[['CHARGES (décaissements)','']];ch.forEach(c=>rows.push([c.nom,f(sum('D',c.id))]));rows.push(['Total des charges',f(tC)],['PRODUITS (encaissements)','']);prod.forEach(c=>rows.push([c.nom,f(sum('R',c.id))]));rows.push(['Total des produits',f(tP)],[res>=0?'EXCÉDENT de l\'exercice':'DÉFICIT de l\'exercice',f(res)]);
   return{title:'Compte de résultat simplifié',sub,head:['Poste','Montant (€)'],rows,numCols:[1],hdr:[0,3+ch.length-0]};}
- const tre=openBal(X())+res,cre=S.eng.filter(e=>e.exo===X().id&&e.type==='C'),det=S.eng.filter(e=>e.exo===X().id&&e.type==='D'),tc=cre.reduce((a,e)=>a+e.montant,0),td=det.reduce((a,e)=>a+e.montant,0);
+ const tre=openBal(X())+res,cre=[...S.eng.filter(e=>e.exo===X().id&&e.type==='C'),...facAuto(X()).filter(e=>e.type==='C')],det=[...S.eng.filter(e=>e.exo===X().id&&e.type==='D'),...facAuto(X()).filter(e=>e.type==='D')],tc=cre.reduce((a,e)=>a+e.montant,0),td=det.reduce((a,e)=>a+e.montant,0);
  const esp=ops.filter(o=>o.mode==='Espèces').reduce((a,o)=>a+signed(o),0); // espèces: mouvements
  const rows=[['ACTIF',''],['Banque (compte bancaire)',f(closeAcc('B',X()))],['Caisse (espèces)',f(closeAcc('C',X()))],['Total trésorerie à la clôture',f(tre)]];
  cre.forEach(e=>rows.push(['Créance : '+e.lib,f(e.montant)]));rows.push(['TOTAL ACTIF',f(tre+tc)],['PASSIF','']);
@@ -296,7 +329,7 @@ function renderDoc(){DOC=buildDoc($('dType').value);$('dTitle').textContent=DOC.
  const isH=r=>r.length===2&&r[1]===''||/^(TOTAL|Total|EXC|DÉF)/.test(r[0]);
  $('dTbl').innerHTML='<tr>'+DOC.head.map((h,i)=>`<th class="${DOC.numCols.includes(i)?'n':''}">${h}</th>`).join('')+'</tr>'+DOC.rows.map(r=>`<tr class="${/^(Livre|Journal)/.test(DOC.title)?'':isH(r)?'h':''}">`+r.map((c,i)=>`<td class="${DOC.numCols.includes(i)?'n':''}">${esc(c)}</td>`).join('')+'</tr>').join('');
  $('engBox').style.display=$('dType').value==='bilan'?'':'none';
- $('engTbl').innerHTML=S.eng.filter(e=>e.exo===X().id).map(e=>`<tr><td>${e.type==='C'?'Créance':'Dette'}</td><td>${esc(e.lib)}</td><td class="n">${eur(e.montant)}</td><td><button class="b x" onclick="delEng('${e.id}')">✕</button></td></tr>`).join('')}
+ $('engTbl').innerHTML=facAuto(X()).map(e=>`<tr><td>${e.type==='C'?'Créance':'Dette'} <span class="tag">auto</span></td><td>${esc(e.lib)}</td><td class="n">${eur(e.montant)}</td><td></td></tr>`).join('')+S.eng.filter(e=>e.exo===X().id).map(e=>`<tr><td>${e.type==='C'?'Créance':'Dette'}</td><td>${esc(e.lib)}</td><td class="n">${eur(e.montant)}</td><td><button class="b x" onclick="delEng('${e.id}')">✕</button></td></tr>`).join('')}
 function dl(name,mime,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const idInfo=()=>'SIRET '+S.siret+' · APE '+S.ape+' · RNA '+S.rna;
 function exportDoc(fmt,d0){const d=d0||DOC,base=d.title.toLowerCase().replace(/[^a-z]+/g,'-')+'-'+XD().slice(0,4);
@@ -312,9 +345,9 @@ function importCsv(inp){const f=inp.files[0];if(!f)return;const r=new FileReader
  S.ops.push({id:uid(),date,sens,cat:cat.id,lib:c[3],montant:Math.abs(num(c[4])),mode:c[5]||'Virement',piece:c[6]||''});n++});save();renderAll();alert(n+' opération(s) importée(s).')};r.readAsText(f);inp.value=''}
 function wipe(){if(confirm('Effacer TOUTES les données ? (pensez à sauvegarder)')){S=defaults();save();resetF();resetForm();renderAll()}}
 
-function renderAll(){$('hName').textContent=S.assoc;$('hLogo').src=LOGO;document.title=S.assoc+' – Gestion associative';$('printHead').innerHTML=`<img src="${LOGO}" style="height:70px"><div><b style="font-size:18px">${esc(S.assoc)}</b><br>${esc(S.adresse)}<br>${esc(idInfo())}</div>`;Object.keys(LISTS).forEach(renderList);{const a=$('oEv').value,b=$('fEv').value,a2=$('oCli').value,b2=$('fCli').value;fillEv($('oEv'),false);fillEv($('fEv'),true);fillCli($('oCli'),false);fillCli($('fCli'),true);$('oEv').value=a;$('fEv').value=b;$('oCli').value=a2;$('fCli').value=b2}fillCatSelect($('fCat'),'',true);if(!$('fFrom').value&&!$('fTo').value){$('fFrom').value=XD();$('fTo').value=XF()}
+function renderAll(){$('hName').textContent=S.assoc;$('hLogo').src=LOGO;document.title=S.assoc+' – Gestion associative';$('printHead').innerHTML=`<img src="${LOGO}" style="height:70px"><div><b style="font-size:18px">${esc(S.assoc)}</b><br>${esc(S.adresse)}<br>${esc(idInfo())}</div>`;Object.keys(LISTS).forEach(renderList);{const a=$('oEv').value,b=$('fEv').value,a2=$('oCli').value,b2=$('fCli').value;fillEv($('oEv'),false);fillEv($('fEv'),true);fillCli($('oCli'),false);fillCli($('fCli'),true);$('oEv').value=a;$('fEv').value=b;$('oCli').value=a2;$('fCli').value=b2;const a3=$('oFac').value,a4=$('fcCli').value;fillFac($('oFac'));$('oFac').value=a3;fillCli($('fcCli'),false);$('fcCli').value=a4}fillCatSelect($('fCat'),'',true);if(!$('fFrom').value&&!$('fTo').value){$('fFrom').value=XD();$('fTo').value=XF()}
  $('sName').value=S.assoc;$('gCid').value=localStorage.getItem('gcid')||GOOGLE_CLIENT_ID;$('sSiret').value=S.siret;$('sApe').value=S.ape;$('sRna').value=S.rna;$('sAdr').value=S.adresse;$('sCaisse').value=S.caisseInit;$('sBanque').value=S.banqueInit;
- if(!editId)fillCatSelect($('oCat'),$('oSens').value);renderDash();renderCats();renderEv();renderDoc();renderExoBar();renderExos();renderSaisieInfo()}
+ if(!editId)fillCatSelect($('oCat'),$('oSens').value);renderDash();renderCats();renderEv();renderDoc();renderExoBar();renderExos();renderSaisieInfo();renderFac();renderRappro()}
 /* ===== Bureau, décisions, adhérents ===== */
 const FONC=['Président·e','Vice-président·e','Trésorier·ère','Trésorier·ère adjoint·e','Secrétaire','Secrétaire adjoint·e','Membre du bureau'];
 const LISTS={
@@ -435,7 +468,7 @@ function saveExoForm(){const debut=$('xDeb').value,fin=$('xFin').value,nom=$('xN
   e.nom=nom;e.debut=debut;e.fin=fin}else addExo(nom,debut,fin);
  save();resetExoForm();renderAll()}
 function archiveExo(id){const e=S.exos.find(x=>x.id===id),L=exoOps(e),ev=new Set(L.map(o=>o.ev).filter(Boolean));
- dl('archive-'+e.nom.replace(/[^A-Za-z0-9-]+/g,'_')+'.json','application/json',JSON.stringify({association:S.assoc,siret:S.siret,ape:S.ape,rna:S.rna,exercice:e,stats:exoStats(e),operations:L,evenements:S.events.filter(x=>ev.has(x.id)),typologies:S.cats,creances_dettes:S.eng.filter(x=>x.exo===e.id),clients:S.clients,exporte_le:new Date().toISOString()},null,2))}
+ dl('archive-'+e.nom.replace(/[^A-Za-z0-9-]+/g,'_')+'.json','application/json',JSON.stringify({association:S.assoc,siret:S.siret,ape:S.ape,rna:S.rna,exercice:e,stats:exoStats(e),operations:L,evenements:S.events.filter(x=>ev.has(x.id)),typologies:S.cats,creances_dettes:S.eng.filter(x=>x.exo===e.id),clients:S.clients,factures:S.factures,exporte_le:new Date().toISOString()},null,2))}
 function renderExos(){const c=curExo(),x=X(),L=sortExos().reverse();
  $('xTbl').innerHTML='<tr><th>Exercice</th><th>Période</th><th>Statut</th><th class="n">Ouverture</th><th class="n">Recettes</th><th class="n">Dépenses</th><th class="n">Résultat</th><th class="n">Solde fin</th><th class="n">Op.</th><th></th></tr>'+
  L.map(e=>{const st=exoStats(e),warn=e.closed&&e.snap&&Math.abs(e.snap.close-st.close)>0.004?' ⚠':'';
@@ -475,6 +508,99 @@ function renderEv(){const g=n=>n?eur(n):'—';
   dt=fdate(e.debut)+(e.fin&&e.fin!==e.debut?' → '+fdate(e.fin):''),lieu=e.lieu?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.lieu+' '+(e.cp||''))}" target="_blank" rel="noopener">📍 ${esc(vLabel(e))}</a>`:'';
   return `<tr><td><span class="tag">🏷 ${esc(e.nom)}</span></td><td>${dt}</td><td>${lieu}</td><td class="n">${L.length}</td><td class="n r">${g(r)}</td><td class="n d">${g(d)}</td><td class="n">${eur(r-d)}</td><td><button class="b" onclick="editEv('${e.id}')">✎</button> <button class="b x" onclick="delEv('${e.id}')">✕</button></td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Aucun événement.</td></tr>')}
 
+/* ===== Pièces justificatives (stockage sur l'appareil + Google Drive) ===== */
+let oPj=[],pending=[],gFolderId=localStorage.getItem('gfolderid')||'';const PJ_FOLDER='MBD - Pièces justificatives';
+const pjdb=()=>new Promise((res,rej)=>{const r=indexedDB.open('compta_asso_pj',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function pjPut(id,blob){const d=await pjdb();return new Promise((res,rej)=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(blob,id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function pjGet(id){try{const d=await pjdb();return await new Promise(res=>{const q=d.transaction('p').objectStore('p').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+async function pjDel(id){try{const d=await pjdb();await new Promise(res=>{const t=d.transaction('p','readwrite');t.objectStore('p').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
+async function shrink(f){if(!/^image\//.test(f.type))return f;try{const bm=await createImageBitmap(f),k=Math.min(1,1800/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||f),'image/jpeg',.75))}catch(e){return f}}
+async function addFiles(inp){for(const f of [...inp.files]){if(f.size>15e6){alert(f.name+" : fichier trop volumineux (15 Mo maximum).");continue}
+  const b=await shrink(f),img=/^image\//.test(f.type)&&b!==f;pending.push({id:uid()+uid(),name:img?f.name.replace(/\.[^.]+$/,'')+'.jpg':f.name,type:b.type||f.type,size:b.size,blob:b})}
+ inp.value='';renderPj()}
+function renderPj(){$('pjList').innerHTML=[...oPj.map((p,i)=>`<span class="chip">📎 ${esc(p.name)} <a href="#" onclick="openPj(oPj[${i}]);return false">voir</a> <a href="#" onclick="oPj.splice(${i},1);renderPj();return false">✕</a></span>`),...pending.map((p,i)=>`<span class="chip">🆕 ${esc(p.name)} <small class="mut">${Math.round(p.size/1024)} Ko</small> <a href="#" onclick="pending.splice(${i},1);renderPj();return false">✕</a></span>`)].join('')}
+async function openPj(p){let b=await pjGet(p.id);
+ if(!b&&p.gid){try{b=await gDownload(p);await pjPut(p.id,b)}catch(e){return alert("Justificatif absent de cet appareil et téléchargement depuis Drive impossible ("+(e.message||e)+").")}}
+ if(!b)return alert("Ce justificatif n'est stocké que sur l'appareil où il a été ajouté. Connectez Google Drive sur cet appareil pour le partager.");
+ const u=URL.createObjectURL(b);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),120000)}
+const openPjOp=(id,i)=>openPj(S.ops.find(o=>o.id===id).pj[i]);
+async function gFolder(){if(gFolderId)return gFolderId;
+ const q=encodeURIComponent("name='"+PJ_FOLDER+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"),r=await(await gfetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)')).json();
+ gFolderId=(r.files[0]||{}).id||'';
+ if(!gFolderId)gFolderId=(await(await gfetch('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:PJ_FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+ localStorage.setItem('gfolderid',gFolderId);return gFolderId}
+async function gUploadPj(p,blob){const folder=await gFolder(),bd='mbdpj',meta=JSON.stringify({name:p.id+'_'+p.name,parents:[folder]});
+ const body=new Blob(['--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+meta+'\r\n--'+bd+'\r\nContent-Type: '+(p.type||'application/octet-stream')+'\r\n\r\n',blob,'\r\n--'+bd+'--']);
+ return (await(await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body})).json()).id}
+const gDownload=async p=>(await gfetch('https://www.googleapis.com/drive/v3/files/'+p.gid+'?alt=media')).blob();
+async function gPushPieces(){let n=0;for(const o of S.ops)for(const p of (o.pj||[]))if(!p.gid){const b=await pjGet(p.id);if(!b)continue;try{p.gid=await gUploadPj(p,b);n++}catch(e){console.error(e)}}return n}
+
+/* ===== Factures ===== */
+const facPaid=f=>S.ops.filter(o=>o.fac===f.id).reduce((a,o)=>a+o.montant,0);
+const facRest=f=>Math.round((f.montant-facPaid(f))*100)/100;
+const facNum=id=>{const f=S.factures.find(x=>x.id===id);return f?(f.num||f.lib||'facture'):'(supprimée)'};
+function facSt(f){const r=facRest(f),late=!!f.ech&&f.ech<today();if(r<0.005)return['ok','🟢 Soldée'];if(facPaid(f)>0.005)return late?['late','🔴 Partielle, en retard']:['warn','🟠 Partiellement réglée'];return late?['late','🔴 En retard']:['','⚪ À régler']}
+function facAuto(e){const L=[];S.factures.filter(f=>f.date<=e.fin).forEach(f=>{const paid=S.ops.filter(o=>o.fac===f.id&&o.date<=e.fin).reduce((a,o)=>a+o.montant,0),rest=f.montant-paid;
+ if(rest>0.004)L.push({type:f.type,lib:(f.num?'Facture '+f.num+' — ':'')+(cliName(f.tiers)||f.lib||''),montant:rest})});return L}
+function bnExtra(){const late=S.factures.filter(f=>facRest(f)>0.004&&f.ech&&f.ech<today()),lv=S.releves.filter(r=>r.valide).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ return (late.length?` · <b style="color:#c63a3a">⚠ ${late.length} facture(s) en retard (${eur(late.reduce((a,f)=>a+facRest(f),0))})</b>`:'')+(lv?` · 🏦 dernier rapprochement validé : ${fdate(lv.date)} ✅`:'')}
+function fillFac(sel){const cur=((S.ops.find(x=>x.id===editId)||{}).fac)||'',L=S.factures.filter(f=>facRest(f)>0.004||f.id===cur).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date));
+ sel.innerHTML='<option value="">— Aucune —</option>'+L.map(f=>`<option value="${f.id}">${f.type==='C'?'📤':'📥'} ${esc(f.num||f.lib||'facture')} · ${esc(cliName(f.tiers)||'')} · reste ${eur(facRest(f))}</option>`).join('')}
+function facPick(){const f=S.factures.find(x=>x.id===$('oFac').value);if(!f)return;
+ $('oSens').value=f.type==='C'?'R':'D';fillCatSelect($('oCat'),$('oSens').value);$('oCli').value=f.tiers||'';if(!$('oLib').value.trim())$('oLib').value='Règlement '+(f.num?'facture '+f.num:(f.lib||''));$('oMt').value=String(facRest(f)).replace('.',',')}
+let facEd=null;
+function resetFac(){facEd=null;$('fcNum').value='';$('fcLib').value='';$('fcMt').value='';$('fcDate').value=today();$('fcEch').value='';$('fcCli').value='';$('fcType').value='C';$('fcFt').textContent='🧾 Nouvelle facture'}
+function saveFac(){const f={id:facEd||uid(),type:$('fcType').value,num:$('fcNum').value.trim(),date:$('fcDate').value,ech:$('fcEch').value,tiers:$('fcCli').value,lib:$('fcLib').value.trim(),montant:Math.abs(num($('fcMt').value))};
+ if(!f.date||!f.montant||(!f.num&&!f.lib))return alert("La date, le montant et un numéro ou un libellé sont obligatoires.");
+ if(f.ech&&f.ech<f.date)return alert("L'échéance précède la date de la facture.");
+ S.factures=facEd?S.factures.map(x=>x.id===facEd?f:x):[...S.factures,f];save();resetFac();renderAll();toast('🧾 Facture enregistrée !')}
+function editFac(id){const f=S.factures.find(x=>x.id===id);facEd=id;$('fcType').value=f.type;$('fcNum').value=f.num;$('fcDate').value=f.date;$('fcEch').value=f.ech||'';$('fcCli').value=f.tiers||'';$('fcLib').value=f.lib;$('fcMt').value=f.montant;$('fcFt').textContent='✏️ Modifier la facture';scrollTo(0,0)}
+function delFac(id){if(S.ops.some(o=>o.fac===id))return alert("Des règlements sont rattachés à cette facture : détachez-les d'abord (modification de l'opération).");if(confirm('Supprimer cette facture ?')){tomb(id);S.factures=S.factures.filter(f=>f.id!==id);save();renderAll()}}
+function facPay(id){selectExo(curExo().id);show('saisie');$('oFac').value=id;facPick()}
+function renderFac(){const q=($('ffQ').value||'').toLowerCase(),st=$('ffSt').value,open=S.factures.filter(f=>facRest(f)>0.004),late=open.filter(f=>f.ech&&f.ech<today()),sum=L=>L.reduce((a,f)=>a+facRest(f),0);
+ $('fcK').innerHTML=`<div class="card kpi"><small>📤 À encaisser</small><b class="r">${eur(sum(open.filter(f=>f.type==='C')))}</b></div><div class="card kpi"><small>📥 À payer</small><b class="d">${eur(sum(open.filter(f=>f.type==='D')))}</b></div><div class="card kpi"><small>⚠ En retard</small><b class="${late.length?'d':''}">${late.length} · ${eur(sum(late))}</b></div>`;
+ const L=S.factures.filter(f=>{const r=facRest(f)>0.004,l=r&&f.ech&&f.ech<today();return(!st||(st==='open'&&r)||(st==='late'&&l)||(st==='paid'&&!r))&&(!q||((f.num||'')+(f.lib||'')+cliName(f.tiers)).toLowerCase().includes(q))}).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date));
+ $('fcTbl').innerHTML='<tr><th>N°</th><th>Type</th><th>Tiers</th><th>Libellé</th><th>Date</th><th>Échéance</th><th class="n">Montant</th><th class="n">Réglé</th><th class="n">Reste dû</th><th>Statut</th><th></th></tr>'+
+ (L.map(f=>{const [c,t]=facSt(f),r=facRest(f);return `<tr><td>${esc(f.num||'')}</td><td>${f.type==='C'?'📤 Client':'📥 Fournisseur'}</td><td>${esc(cliName(f.tiers))}</td><td>${esc(f.lib||'')}</td><td>${fdate(f.date)}</td><td>${fdate(f.ech)}</td><td class="n">${eur(f.montant)}</td><td class="n">${eur(f.montant-r)}</td><td class="n"><b>${eur(r)}</b></td><td><span class="bd ${c}">${t}</span></td><td>${r>0.004?`<button class="b p" onclick="facPay('${f.id}')">${f.type==='C'?'💶 Encaisser':'💸 Payer'}</button> `:''}<button class="b" onclick="editFac('${f.id}')">✎</button> <button class="b x" onclick="delFac('${f.id}')">✕</button></td></tr>`}).join('')||'<tr><td colspan="11" class="mut">Aucune facture.</td></tr>')}
+
+/* ===== Rapprochement bancaire ===== */
+let rpCur='',rpUn=[];
+const dd=(a,b)=>Math.abs((new Date(a)-new Date(b))/864e5);
+const rpList=()=>S.releves.slice().sort((a,b)=>b.date.localeCompare(a.date));
+const rpRel=()=>S.releves.find(r=>r.id===rpCur)||rpList()[0];
+function rpPointe(r){const ids=new Set(S.releves.filter(x=>x.date<=r.date).map(x=>x.id));return S.banqueInit+S.ops.filter(o=>acct(o)==='B'&&o.pt&&ids.has(o.pt)).reduce((a,o)=>a+signed(o),0)}
+function rpAdd(){const d=$('rDate').value;if(!d||!$('rSolde').value.trim())return alert("Indiquez la date du relevé et le solde de fin de relevé.");
+ const r={id:uid(),date:d,solde:num($('rSolde').value),valide:false};S.releves.push(r);rpCur=r.id;rpUn=[];save();$('rSolde').value='';renderRappro()}
+function rpSel(id){rpCur=id;rpUn=[];renderRappro()}
+function rpToggle(id){const r=rpRel(),o=S.ops.find(x=>x.id===id);if(r.valide)return alert("Ce relevé est validé : rouvrez-le pour modifier le pointage.");o.pt=o.pt===r.id?'':r.id;save();renderRappro()}
+function rpValider(){const r=rpRel(),e=Math.round((r.solde-rpPointe(r))*100)/100;if(e!==0&&!confirm("Il reste un écart de "+eur(e)+". Valider quand même ce relevé ?"))return;r.valide=true;save();renderRappro();toast('✅ Relevé validé')}
+function rpRouvrir(){rpRel().valide=false;save();renderRappro()}
+function rpDel(){const r=rpRel();if(!confirm("Supprimer ce relevé ? Les opérations pointées dessus redeviennent « non pointées »."))return;S.ops.forEach(o=>{if(o.pt===r.id)o.pt=''});tomb(r.id);S.releves=S.releves.filter(x=>x.id!==r.id);rpCur='';rpUn=[];save();renderRappro()}
+function parseBankCsv(txt){const L=txt.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim());if(!L.length)return[];
+ const sep=(L[0].match(/;/g)||[]).length>=(L[0].match(/,/g)||[]).length?';':',',rows=L.map(l=>l.split(sep).map(x=>x.replace(/^"|"$/g,'').trim()));
+ const hasH=!/\d{2}[\/-]\d{2}[\/-]\d{2,4}|\d{4}-\d{2}-\d{2}/.test(rows[0][0]),h=rows[0].map(x=>x.toLowerCase());
+ let iD=0,iL=1,iM=2,iDeb=-1,iCre=-1;
+ if(hasH){iD=h.findIndex(x=>/date/.test(x));iL=h.findIndex(x=>/libell|label|d[ée]tail|description|intitul/.test(x));iM=h.findIndex(x=>/montant|amount/.test(x));iDeb=h.findIndex(x=>/d[ée]bit/.test(x));iCre=h.findIndex(x=>/cr[ée]dit/.test(x));if(iD<0)iD=0;if(iL<0)iL=1}
+ const pd=d=>{const m=d.match(/^(\d{2})[\/-](\d{2})[\/-](\d{2,4})$/);return m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2]+'-'+m[1]:(/^\d{4}-\d{2}-\d{2}$/.test(d)?d:'')};
+ return rows.slice(hasH?1:0).map(r=>{let m=iM>=0?num(r[iM]):0;if(iDeb>=0||iCre>=0)m=num(r[iCre]||0)-Math.abs(num(r[iDeb]||0));return{date:pd(r[iD]||''),lib:r[iL]||'',montant:Math.round(m*100)/100}}).filter(x=>x.date&&x.montant)}
+function rpCsv(inp){const f=inp.files[0],r=rpRel();if(!f||!r)return;if(r.valide){alert("Relevé validé : rouvrez-le d'abord.");inp.value='';return}
+ const rd=new FileReader();rd.onload=()=>{const L=parseBankCsv(rd.result).filter(l=>l.date<=r.date),used=new Set(),cand=S.ops.filter(o=>acct(o)==='B'&&o.date<=r.date&&(!o.pt||o.pt===r.id));let n=0;rpUn=[];
+  L.forEach(l=>{const b=cand.filter(o=>!used.has(o.id)&&Math.abs(signed(o)-l.montant)<0.005).sort((a,c)=>dd(a.date,l.date)-dd(c.date,l.date))[0];if(b&&dd(b.date,l.date)<=10){used.add(b.id);b.pt=r.id;n++}else rpUn.push(l)});
+  save();renderRappro();alert(n+" ligne(s) du relevé pointée(s) automatiquement"+(rpUn.length?" ; "+rpUn.length+" ligne(s) sans opération correspondante (liste affichée plus bas).":"."))};rd.readAsText(f);inp.value=''}
+function rpSaisir(i){const l=rpUn[i],e=S.exos.find(x=>l.date>=x.debut&&l.date<=x.fin);if(e&&e.id!==X().id)selectExo(e.id);show('saisie');
+ $('oDate').value=l.date;$('oSens').value=l.montant>0?'R':'D';fillCatSelect($('oCat'),$('oSens').value);$('oMt').value=String(Math.abs(l.montant)).replace('.',',');$('oLib').value=l.lib;$('oMode').value='Virement';updCompte()}
+function renderRappro(){const list=rpList(),r=rpRel();
+ $('rSel').innerHTML=list.length?list.map(x=>`<option value="${x.id}"${r&&x.id===r.id?' selected':''}>Relevé du ${fdate(x.date)} · ${eur(x.solde)}${x.valide?' ✅':''}</option>`).join(''):'<option value="">(aucun relevé)</option>';
+ if(!$('rDate').value)$('rDate').value=today();
+ if(!r){$('rBody').innerHTML='<div class="card mut">Aucun relevé pour le moment : saisissez ci-dessus la date et le solde de fin de votre dernier relevé bancaire, puis cochez les opérations retrouvées.</div>';return}
+ const pt=rpPointe(r),ec=Math.round((r.solde-pt)*100)/100,L=S.ops.filter(o=>acct(o)==='B'&&o.date<=r.date&&(!o.pt||o.pt===r.id)).sort((a,b)=>a.date.localeCompare(b.date)),rest=L.filter(o=>o.pt!==r.id);
+ $('rBody').innerHTML=`<div class="kpis"><div class="card kpi"><small>🧾 Solde du relevé</small><b>${eur(r.solde)}</b></div><div class="card kpi"><small>✅ Solde pointé (application)</small><b>${eur(pt)}</b></div><div class="card kpi"><small>⚖️ Écart</small><b class="${ec===0?'r':'d'}">${eur(ec)}</b></div><div class="card kpi"><small>⏳ Non pointées (≤ date du relevé)</small><b>${rest.length} · ${eur(rest.reduce((a,o)=>a+signed(o),0))}</b></div></div>
+ <div class="card noprint"><div class="row">${r.valide?`<span class="bd ok">✅ Relevé validé</span><button class="b" onclick="rpRouvrir()">🔓 Rouvrir</button>`:`<button class="b p" onclick="rpValider()">✅ Valider ce relevé</button>`}
+  <label>📥 Importer le relevé (CSV)<input type="file" accept=".csv,.txt" onchange="rpCsv(this)"></label><button class="b x" onclick="rpDel()">🗑 Supprimer ce relevé</button></div>
+  <p class="mut" style="margin-bottom:0">CSV : colonnes date, libellé, montant (ou débit / crédit), séparateur ; ou , — l'application pointe automatiquement les lignes de même montant (date à ±10 jours). ${S.ops.filter(o=>acct(o)==='B'&&o.pt&&o.pt!==r.id).length} opération(s) déjà pointée(s) sur d'autres relevés ne sont pas affichées.</p></div>
+ ${rpUn.length?`<div class="card"><h3 style="margin-top:0">⚠ Lignes du relevé sans opération dans l'application</h3><table><tr><th>Date</th><th>Libellé</th><th class="n">Montant</th><th></th></tr>${rpUn.map((l,i)=>`<tr><td>${fdate(l.date)}</td><td>${esc(l.lib)}</td><td class="n ${l.montant>0?'r':'d'}">${eur(l.montant)}</td><td><button class="b" onclick="rpSaisir(${i})">✍️ Saisir</button></td></tr>`).join('')}</table></div>`:''}
+ <div class="card tw"><table><tr><th>Pointée</th><th>Date</th><th>Libellé</th><th>Client / tiers</th><th>Règlement</th><th class="n">Montant</th></tr>${L.map(o=>`<tr><td><input type="checkbox" ${o.pt===r.id?'checked':''} ${r.valide?'disabled':''} onchange="rpToggle('${o.id}')"></td><td>${fdate(o.date)}</td><td>${esc(o.lib)}</td><td>${esc(cliName(o.cli))}</td><td>${modeIc(o.mode)} ${o.mode}</td><td class="n ${o.sens==='R'?'r':'d'}">${o.sens==='R'?'+':'−'}${eur(o.montant)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Aucune opération bancaire à pointer à cette date.</td></tr>'}</table></div>`}
+
 /* ===== Visuel des comptes ===== */
 function renderCharts(){const ops=exOps(),M=Array.from({length:12},()=>({r:0,d:0})),y0=+XD().slice(0,4),m0=+XD().slice(5,7)-1;
  ops.forEach(o=>{const i=(+o.date.slice(0,4)-y0)*12+(+o.date.slice(5,7)-1)-m0;if(i>=0&&i<12)M[i][o.sens==='R'?'r':'d']+=o.montant});
@@ -485,7 +611,7 @@ function renderCharts(){const ops=exOps(),M=Array.from({length:12},()=>({r:0,d:0
  (cs.length?`<b>Principales typologies</b>`+cs.map(c=>`<div style="display:flex;align-items:center;gap:8px;margin-top:5px;font-size:13px"><span style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${catIc(c.n)} ${esc(c.n)}</span><i style="height:10px;border-radius:5px;background:var(${c.s==='R'?'--ok':'--ko'});width:${c.v/cm*45}%"></i><span class="mut">${eur(c.v)}</span></div>`).join(''):'')}
 
 /* ===== Synchronisation Google Drive ===== */
-const GSCOPE='https://www.googleapis.com/auth/drive.file',GFILE='compta-asso-metro-bulles-dodo.json',COLL=['ops','cats','eng','bureau','decisions','adherents','events','exos','clients'];
+const GSCOPE='https://www.googleapis.com/auth/drive.file',GFILE='compta-asso-metro-bulles-dodo.json',COLL=['ops','cats','eng','bureau','decisions','adherents','events','exos','clients','factures','releves'];
 const CID=()=>(localStorage.getItem('gcid')||GOOGLE_CLIENT_ID).trim();
 let gState='off',gErr='',gLast='',gId=localStorage.getItem('gfileid')||'',gTok=null,gExp=0,gBusy=false;
 function gSet(st){gState=st;const b=$('gBtn');b.textContent={off:'☁ Connecter Google Drive',sync:'☁ Synchronisation…',ok:'☁ Drive synchronisé à '+gLast,perm:'☁ Reconnecter Drive',err:'⚠ Drive : réessayer'}[st];b.classList.toggle('p',st!=='ok'&&st!=='sync')}
@@ -516,7 +642,8 @@ async function gSync(interactive){
   try{r=await gRead()}catch(e){if(/404/.test(e.message)){gId='';localStorage.removeItem('gfileid');r=await gRead()}else throw e}
   const valid=r&&r.ops&&r.cats;
   if(valid)S=(!S.savedAt&&!S.ops.length)?mig(r):mig(merge(mig(S),mig(r)));
-  if(!valid||sig(S)!==sig(r)){S.savedAt=new Date().toISOString();await gWrite(S)}
+  const up=await gPushPieces();
+  if(!valid||up||sig(S)!==sig(r)){S.savedAt=new Date().toISOString();await gWrite(S)}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   gdirty=false;gLast=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});gSet('ok');renderAll()}
  catch(e){console.error(e);gErr=e.message||String(e);gSet(/^Drive|Hors|fetch|Network/i.test(gErr)?'err':'perm')}
@@ -528,7 +655,7 @@ setInterval(()=>{if(!document.hidden&&gState==='ok')gSync(false)},EVERY);
 document.addEventListener('visibilitychange',()=>{if(gState==='ok')gSync(false)});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-buildAsso();resetForm();show('dash');cloudInit();gInit();
+buildAsso();resetFac();resetForm();show('dash');cloudInit();gInit();
 </script>
 </body>
 </html>
