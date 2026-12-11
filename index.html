@@ -53,7 +53,7 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
 </style>
 </head>
 <body>
-<header><h1 style="display:flex;align-items:center;gap:12px"><img class="logo" id="hLogo" alt="Logo"><span id="hName"></span></h1><button class="b p noprint" id="cloudBtn" onclick="cloudClick()">💾 …</button><button class="b p noprint" id="gBtn" onclick="gClick()">☁ …</button></header>
+<header><h1 style="display:flex;align-items:center;gap:12px"><img class="logo" id="hLogo" alt="Logo"><span id="hName"></span></h1><button class="b p noprint" id="cloudBtn" onclick="cloudClick()">💾 …</button><button class="b p noprint" id="gBtn" onclick="gClick()">☁ …</button><a class="noprint" href="aide.html" target="_blank" rel="noopener" style="padding:7px 12px;border:1px solid var(--bd);border-radius:8px;text-decoration:none;color:var(--tx);background:var(--card)">❓ Aide</a></header>
 <div class="modal noprint" id="modal" hidden><div class="card" style="max-width:540px">
  <h2 style="margin-top:0">💾 Sauvegarde automatique</h2>
  <p>Choisissez où enregistrer vos données : un <b>dossier local</b> de votre ordinateur (Documents, clé USB, disque externe…), ou, si vous le souhaitez, un dossier synchronisé (Drive, OneDrive, Dropbox…). L'application y écrit votre fichier JSON <b>toutes les 5 minutes</b> tant qu'elle est ouverte et qu'il y a des modifications. Vous pouvez aussi simplement récupérer une sauvegarde locale existante.</p>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mode d'emploi – Métro, Bulles et Dodo</title>
+<meta name="claude:search" content="Mode d'emploi de l'outil de trésorerie de l'association Métro, Bulles et Dodo : saisie, factures, rapprochement bancaire, clôture d'exercice, sauvegardes.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#5d6579;--bd:#dde1e8;--ac:#2f5fd0;--tip:#e8f0ff;--warn:#fff4dc;--warnb:#e0a22b}
+@media(prefers-color-scheme:dark){:root{--bg:#14171f;--card:#1d222d;--tx:#e8ebf2;--mut:#a3abbd;--bd:#303747;--ac:#7ea1f7;--tip:#1c2740;--warn:#33290f;--warnb:#c98f1d}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+.wrap{display:flex;gap:40px;max-width:1080px;margin:0 auto;padding:24px 20px 80px;align-items:flex-start}
+aside{position:sticky;top:20px;flex:0 0 230px;font-size:15px}
+aside img{height:54px;width:132px;object-fit:cover;background:#fff;border-radius:6px;display:block;margin-bottom:14px}
+aside a{display:block;padding:5px 0;color:var(--mut);text-decoration:none}aside a:hover{color:var(--ac)}
+aside .open{display:inline-block;margin:10px 0 18px;padding:8px 14px;border-radius:8px;background:var(--ac);color:#fff}aside .open:hover{color:#fff;opacity:.9}
+main{flex:1;min-width:0;max-width:700px}
+h1{font-size:34px;line-height:1.2;margin:0 0 6px}h2{font-size:25px;margin:52px 0 10px;padding-top:6px}h3{font-size:19px;margin:26px 0 4px}
+p{margin:8px 0}.lead{font-size:19px;color:var(--mut);margin-bottom:6px}
+.tip,.warn{padding:12px 16px;border-radius:10px;margin:16px 0;border-left:4px solid var(--ac);background:var(--tip)}.warn{background:var(--warn);border-left-color:var(--warnb)}
+dl{margin:10px 0}dt{font-weight:700;margin-top:18px}dd{margin:2px 0 0}
+ol.steps{padding-left:0;list-style:none;counter-reset:s;margin:14px 0}ol.steps li{counter-increment:s;position:relative;padding:4px 0 8px 44px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--ac);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
+kbd,.b{font:600 .9em system-ui;padding:1px 7px;border-radius:6px;border:1px solid var(--bd);background:var(--card)}
+details{border-top:1px solid var(--bd);padding:10px 0}details:last-of-type{border-bottom:1px solid var(--bd)}summary{cursor:pointer;font-weight:600}
+a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+@media(max-width:860px){.wrap{display:block}aside{position:static;margin-bottom:24px}aside nav{display:none}}
+@media print{aside,.tools{display:none}.wrap{display:block;padding:0}body{background:#fff;color:#000;font-size:12pt}h2{break-after:avoid}details{break-inside:avoid}details>*{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside>
+ <img src="icon-512.png" alt="Logo Métro, Bulles et Dodo" onerror="this.style.display='none'">
+ <a class="open" href="index.html">Ouvrir l'outil</a>
+ <nav>
+  <a href="#principe">Comment l'outil raisonne</a>
+  <a href="#demarrer">Premiers pas</a>
+  <a href="#menu">Le menu, page par page</a>
+  <a href="#parcours">Les gestes du quotidien</a>
+  <a href="#regles">Les règles à connaître</a>
+  <a href="#donnees">Où sont vos données</a>
+  <a href="#telephone">Sur téléphone</a>
+  <a href="#limites">Ce que l'outil ne fait pas</a>
+  <a href="#faq">Questions fréquentes</a>
+ </nav>
+</aside>
+<main>
+<h1>Mode d'emploi de l'outil de gestion</h1>
+<p class="lead">Un outil de trésorerie pour l'association : on y note chaque argent reçu ou dépensé, et l'outil prépare les documents de fin d'année.</p>
+<div class="tools"><button onclick="window.print()">🖨 Imprimer ou enregistrer en PDF</button></div>
+
+<h2 id="principe">Comment l'outil raisonne</h2>
+<p>L'outil tient une <b>comptabilité de trésorerie</b> : une opération existe quand l'argent entre ou sort réellement. Chaque ligne a une date, un montant, un sens (recette ou dépense), une typologie (cotisations, assurance…) et un mode de règlement.</p>
+<p>Le mode de règlement décide du compte : <b>Espèces → 💶 caisse</b>, tous les autres modes (CB, virement, chèque, prélèvement, paiement en ligne, autre) → <b>🏦 banque</b>.</p>
+<p>Tout se rattache à un <b>exercice</b> (en général l'année civile). Le sélecteur en haut de chaque page indique l'exercice affiché ; c'est sur lui que vous saisissez. L'exercice du jour est marqué ★.</p>
+
+<h2 id="demarrer">Premiers pas</h2>
+<ol class="steps">
+ <li>Ouvrez <b>🏛️ Bureau</b> et vérifiez les informations de l'association (nom, SIRET, code APE, RNA, adresse). Elles apparaissent en tête de chaque document.</li>
+ <li>Dans le même écran, indiquez l'<b>encours initial de la caisse</b> et le <b>solde initial du compte bancaire</b>, tels qu'ils étaient au tout début de votre suivi, puis cliquez sur <span class="b">Appliquer</span>.</li>
+ <li>Dans <b>🎨 Personnalisation</b>, adaptez la liste des typologies à votre activité et choisissez où sauvegarder (voir « Où sont vos données »).</li>
+ <li>Ajoutez dans <b>🤝 Clients</b> vos tiers habituels, et dans <b>🎪 Événements</b> vos manifestations. C'est facultatif, mais cela rend les synthèses plus utiles.</li>
+ <li>Passez à la <b>✍️ Saisie</b> pour votre première opération.</li>
+</ol>
+
+<h2 id="menu">Le menu, page par page</h2>
+<dl>
+ <dt>📊 Tableau de bord</dt>
+ <dd>Le solde total, celui de la caisse et celui de la banque, les recettes et dépenses, un graphique mois par mois et la liste des opérations. Les filtres (dates, sens, typologie, événement, compte, client, justificatif) permettent de retrouver une ligne. Les boutons ✎ et ✕ modifient ou suppriment une opération ; 📎 ouvre ses justificatifs.</dd>
+ <dt>✍️ Saisie</dt>
+ <dd>Le formulaire d'une opération. Le champ <i>Compte</i> se remplit tout seul selon le mode de règlement. Vous pouvez y rattacher un client, un événement, une facture à régler et plusieurs justificatifs (photo ou PDF).</dd>
+ <dt>🧾 Factures</dt>
+ <dd>Les factures à encaisser (clients) et à payer (fournisseurs), avec échéance et statut : à régler, partiellement réglée, en retard, soldée. Le bouton <span class="b">Encaisser</span> ou <span class="b">Payer</span> ouvre la saisie déjà remplie.</dd>
+ <dt>🎪 Événements</dt>
+ <dd>Vos manifestations, avec dates et ville (suggestions automatiques). Étiqueter une opération avec un événement permet d'obtenir le bilan de chacun.</dd>
+ <dt>🤝 Clients</dt>
+ <dd>Les tiers, de deux types : <i>génériques</i> (« Particulier », « Entreprise / organisme (divers) ») et <i>récurrents</i> (ceux que vous retrouvez souvent). On peut s'en servir aussi pour des fournisseurs.</dd>
+ <dt>🎟️ Adhérents</dt>
+ <dd>La liste des adhérents (coordonnées, date d'adhésion, cotisation, statut), exportable en PDF, CSV et Excel. Elle est indépendante des opérations : enregistrer une adhésion ne crée pas la recette, il faut la saisir.</dd>
+ <dt>🏛️ Bureau</dt>
+ <dd>Les informations de l'association et les soldes initiaux, les membres du bureau et les décisions du bureau (le PDF des décisions comporte les emplacements de signature).</dd>
+ <dt>📚 Documents comptables</dt>
+ <dd>Livre-journal, journal de caisse, journal de banque, compte de résultat, bilan simplifié, bilan par événement, synthèse par client, échéancier des factures. Chacun s'exporte en PDF (impression), CSV ou Excel, pour l'exercice affiché.</dd>
+ <dt>🏦 Rapprochement</dt>
+ <dd>Pour vérifier que l'outil correspond au relevé de la banque (voir plus bas).</dd>
+ <dt>📅 Exercices</dt>
+ <dd>La liste des exercices, avec leurs totaux. C'est <b>le seul endroit où l'on clôture</b> un exercice, où on le déverrouille et où on télécharge son archive.</dd>
+ <dt>🎨 Personnalisation</dt>
+ <dd>Les typologies, la synchronisation avec Google Drive, la sauvegarde automatique dans un fichier, l'import et l'export, et le bouton « Tout effacer ».</dd>
+</dl>
+
+<h2 id="parcours">Les gestes du quotidien</h2>
+<h3>Enregistrer une dépense avec son justificatif</h3>
+<ol class="steps">
+ <li>Ouvrez <b>✍️ Saisie</b>. Choisissez <i>Dépense</i>, la typologie, le libellé, le montant et le mode de règlement.</li>
+ <li>Ajoutez la photo ou le PDF de la facture dans <i>Justificatifs</i>.</li>
+ <li>Cliquez sur <span class="b">Enregistrer</span>. L'opération apparaît dans le tableau de bord avec un 📎.</li>
+</ol>
+<p>Pour retrouver les lignes sans justificatif : tableau de bord, filtre « Sans pièce jointe ».</p>
+
+<h3>Suivre une facture jusqu'à son règlement</h3>
+<ol class="steps">
+ <li>Dans <b>🧾 Factures</b>, créez la facture (numéro, dates, tiers, montant).</li>
+ <li>Quand l'argent arrive ou part, cliquez sur <span class="b">Encaisser</span> ou <span class="b">Payer</span> : la saisie s'ouvre avec le montant restant dû. Ajustez-le s'il s'agit d'un règlement partiel.</li>
+ <li>La facture passe en « partiellement réglée » puis « soldée ». Les factures non soldées à la fin de l'exercice sont reprises dans le bilan comme créances ou dettes.</li>
+</ol>
+
+<h3>Faire un rapprochement bancaire</h3>
+<ol class="steps">
+ <li>Dans <b>🏦 Rapprochement</b>, saisissez la date du relevé et son solde final, puis <span class="b">Nouveau relevé</span>.</li>
+ <li>Cochez chaque opération retrouvée sur le relevé de la banque. Vous pouvez aussi importer le relevé en CSV : les lignes de même montant sont cochées toutes seules.</li>
+ <li>Les lignes du relevé introuvables dans l'outil sont listées ; <span class="b">Saisir</span> prépare l'opération manquante.</li>
+ <li>Quand l'écart est à 0,00 €, cliquez sur <span class="b">Valider ce relevé</span>.</li>
+</ol>
+<div class="tip">Un écart non nul signale en général une opération oubliée, un montant mal saisi ou un chèque pas encore encaissé.</div>
+
+<h3>Clôturer l'année</h3>
+<ol class="steps">
+ <li>Vérifiez le rapprochement bancaire et les factures encore ouvertes.</li>
+ <li>Dans <b>📅 Exercices</b>, cliquez sur <span class="b">🔒 Clôturer</span> sur la ligne de l'exercice. L'outil affiche recettes, dépenses, résultat et solde de clôture, puis demande confirmation.</li>
+ <li>L'exercice suivant est créé avec le solde de clôture en report. Gardez l'archive JSON proposée par le bouton 📦.</li>
+ <li>Dans <b>📚 Documents comptables</b>, choisissez l'exercice puis exportez le livre-journal, le compte de résultat et le bilan pour l'assemblée générale.</li>
+</ol>
+<p>Un exercice clos reste consultable. Pour le corriger, cliquez sur 🔓 et tapez son nom pour confirmer ; refermez-le ensuite.</p>
+
+<h2 id="regles">Les règles à connaître</h2>
+<ul>
+ <li>La date d'une opération doit appartenir à l'exercice affiché. Changez d'exercice avec le sélecteur en haut de page.</li>
+ <li>Un exercice clôturé est verrouillé : on ne peut plus y ajouter, modifier ni supprimer d'opération.</li>
+ <li>Un client, un événement ou une typologie utilisés par des opérations ne peuvent pas être supprimés.</li>
+ <li>Si une dépense en espèces rend la caisse négative, l'outil vous prévient : vérifiez la saisie ou l'encours initial.</li>
+ <li>Les montants se saisissent avec une virgule ou un point (<kbd>45,90</kbd>).</li>
+</ul>
+
+<h2 id="donnees">Où sont vos données</h2>
+<p>Elles sont enregistrées dans le navigateur de l'appareil utilisé. Trois protections s'ajoutent :</p>
+<dl>
+ <dt>Synchronisation Google Drive</dt>
+ <dd>Dans <b>🎨 Personnalisation</b>, puis bouton <span class="b">☁ Connecter Google Drive</span> en haut de page. Un fichier est créé dans votre Drive et partagé entre ordinateur et téléphone ; les ajouts faits sur les deux appareils sont fusionnés. La synchronisation se fait à l'ouverture, toutes les 5 minutes et au retour sur la page. La session Google dure environ une heure : si le bouton demande de se reconnecter, un clic suffit.</dd>
+ <dt>Sauvegarde automatique dans un fichier</dt>
+ <dd>Sur ordinateur, avec Chrome ou Edge (ou Brave après activation d'une option), l'outil écrit un fichier JSON toutes les 5 minutes dans le dossier de votre choix.</dd>
+ <dt>Sauvegarde manuelle</dt>
+ <dd>« Sauvegarde JSON manuelle » télécharge tout. « Restaurer un JSON » le recharge. Pensez-y avant tout changement important.</dd>
+</dl>
+<div class="warn"><b>Justificatifs :</b> les photos et PDF restent sur l'appareil où ils ont été ajoutés, et sont envoyés dans un dossier de votre Drive à la synchronisation. Ils ne sont pas dans la sauvegarde JSON. Sans synchronisation Drive, vider les données du navigateur les efface.</div>
+
+<h2 id="telephone">Sur téléphone</h2>
+<p>Ouvrez l'adresse de l'outil dans Chrome, puis menu ⋮ → « Installer l'application ». Elle apparaît ensuite avec son icône, en plein écran, et sert surtout à saisir une dépense avec une photo de la facture et à consulter les comptes. Connectez le même compte Google Drive sur le téléphone pour retrouver les mêmes données.</p>
+
+<h2 id="limites">Ce que l'outil ne fait pas</h2>
+<ul>
+ <li>La paie et les déclarations sociales.</li>
+ <li>La TVA et les activités commerciales qui y sont soumises.</li>
+ <li>Les reçus fiscaux pour les dons.</li>
+ <li>Le budget prévisionnel et le suivi des subventions.</li>
+ <li>L'import direct depuis un compte SumUp ou un autre prestataire de paiement : exportez ses transactions en CSV, puis saisissez-les ou utilisez « Importer des opérations CSV ».</li>
+</ul>
+<div class="warn">Cet outil aide à tenir et à présenter les comptes ; il ne remplace pas un expert-comptable. Selon vos subventions et votre activité, des obligations supplémentaires peuvent s'appliquer : faites relire vos documents annuels par un professionnel ou votre fédération.</div>
+
+<h2 id="faq">Questions fréquentes</h2>
+<details><summary>Je n'arrive pas à saisir : « la date doit être comprise dans l'exercice ».</summary><p>Changez d'exercice avec le sélecteur en haut de la page, ou vérifiez que l'exercice de cette date existe dans 📅 Exercices.</p></details>
+<details><summary>« L'exercice est clôturé » s'affiche.</summary><p>Allez dans 📅 Exercices, cliquez sur 🔓 sur la ligne concernée et tapez le nom de l'exercice pour confirmer. Pensez à le clôturer à nouveau ensuite.</p></details>
+<details><summary>Le solde de la caisse est négatif.</summary><p>Une dépense en espèces dépasse l'argent en caisse. Vérifiez qu'un paiement n'a pas été saisi en espèces par erreur et que l'encours initial de la caisse est juste (🏛️ Bureau).</p></details>
+<details><summary>L'écart du rapprochement n'est pas à zéro.</summary><p>Regardez les opérations non pointées et les lignes du relevé sans correspondance. Les chèques émis mais pas encore débités expliquent souvent un écart temporaire.</p></details>
+<details><summary>Google Drive refuse la connexion.</summary><p>L'application Google doit autoriser votre adresse comme utilisateur test, et l'outil doit être ouvert depuis son adresse en ligne (https), pas depuis un fichier sur l'ordinateur.</p></details>
+<details><summary>J'ai changé d'ordinateur : comment récupérer mes données ?</summary><p>Connectez Google Drive sur le nouvel appareil, ou utilisez « Restaurer un JSON » avec votre dernière sauvegarde.</p></details>
+</main>
+</div>
+</body>
+</html>
