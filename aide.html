@@ -60,7 +60,7 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
 <ol class="steps">
  <li>Ouvrez <b>🏛️ Bureau</b> et vérifiez les informations de l'association (nom, SIRET, code APE, RNA, adresse). Elles apparaissent en tête de chaque document.</li>
  <li>Dans le même écran, indiquez l'<b>encours initial de la caisse</b> et le <b>solde initial du compte bancaire</b>, tels qu'ils étaient au tout début de votre suivi, puis cliquez sur <span class="b">Appliquer</span>.</li>
- <li>Dans <b>🎨 Personnalisation</b>, adaptez la liste des typologies à votre activité et choisissez où sauvegarder (voir « Où sont vos données »).</li>
+ <li>Dans <b>🎨 Personnalisation</b>, adaptez la liste des typologies à votre activité, puis connectez Google Drive avec le bouton « ☁ Connecter Google Drive » en haut de page : c'est l'unique lieu de sauvegarde (voir « Où sont vos données »).</li>
  <li>Ajoutez dans <b>🤝 Clients</b> vos tiers habituels, et dans <b>🎪 Événements</b> vos manifestations. C'est facultatif, mais cela rend les synthèses plus utiles.</li>
  <li>Passez à la <b>✍️ Saisie</b> pour votre première opération.</li>
 </ol>
@@ -70,9 +70,11 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
  <dt>📊 Tableau de bord</dt>
  <dd>Le solde total, celui de la caisse et celui de la banque, les recettes et dépenses, un graphique mois par mois et la liste des opérations. Les filtres (dates, sens, typologie, événement, compte, client, justificatif) permettent de retrouver une ligne. Les boutons ✎ et ✕ modifient ou suppriment une opération ; 📎 ouvre ses justificatifs.</dd>
  <dt>✍️ Saisie</dt>
- <dd>Le formulaire d'une opération. Le champ <i>Compte</i> se remplit tout seul selon le mode de règlement. Vous pouvez y rattacher un client, un événement, une facture à régler et plusieurs justificatifs (photo ou PDF).</dd>
+ <dd>Le formulaire d'une opération. Le champ <i>Compte</i> se remplit tout seul selon le mode de règlement. Vous pouvez y rattacher un client, un événement, une facture à régler et plusieurs justificatifs (photo ou PDF), rangés dans votre Drive.</dd>
  <dt>🧾 Factures</dt>
- <dd>Les factures à encaisser (clients) et à payer (fournisseurs), avec échéance et statut : à régler, partiellement réglée, en retard, soldée. Le bouton <span class="b">Encaisser</span> ou <span class="b">Payer</span> ouvre la saisie déjà remplie.</dd>
+ <dd>Les factures à encaisser (clients) et à payer (fournisseurs), avec échéance et statut : à régler, partiellement réglée, en retard, soldée. Le bouton <span class="b">Encaisser</span> ou <span class="b">Payer</span> ouvre la saisie déjà remplie. Une facture peut porter un <b>nombre de livres</b> : le stock est alors mis à jour.</dd>
+ <dt>📦 Stocks</dt>
+ <dd>Le suivi de vos livres : un ou plusieurs titres, avec stock initial, prix et seuil d'alerte. Le stock bouge tout seul avec les factures (une facture client retire des livres, une facture fournisseur, par exemple de l'imprimeur, en ajoute). Les autres mouvements (vente directe, don, service de presse, inventaire) se notent dans cette page.</dd>
  <dt>🎪 Événements</dt>
  <dd>Vos manifestations, avec dates et ville (suggestions automatiques). Étiqueter une opération avec un événement permet d'obtenir le bilan de chacun.</dd>
  <dt>🤝 Clients</dt>
@@ -84,11 +86,11 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
  <dt>📚 Documents comptables</dt>
  <dd>Livre-journal, journal de caisse, journal de banque, compte de résultat, bilan simplifié, bilan par événement, synthèse par client, échéancier des factures. Chacun s'exporte en PDF (impression), CSV ou Excel, pour l'exercice affiché.</dd>
  <dt>🏦 Rapprochement</dt>
- <dd>Pour vérifier que l'outil correspond au relevé de la banque (voir plus bas).</dd>
+ <dd>Pour vérifier que l'outil correspond au relevé de la banque, et pour <b>importer vos ventes SumUp</b> (voir plus bas).</dd>
  <dt>📅 Exercices</dt>
- <dd>La liste des exercices, avec leurs totaux. C'est <b>le seul endroit où l'on clôture</b> un exercice, où on le déverrouille et où on télécharge son archive.</dd>
+ <dd>La liste des exercices, avec leurs totaux. C'est <b>le seul endroit où l'on clôture</b> un exercice, où on le déverrouille et où on enregistre son archive dans Drive.</dd>
  <dt>🎨 Personnalisation</dt>
- <dd>Les typologies, la synchronisation avec Google Drive, la sauvegarde automatique dans un fichier, l'import et l'export, et le bouton « Tout effacer ».</dd>
+ <dd>Les typologies, la synchronisation avec Google Drive, l'import de lignes CSV et le bouton qui vide la copie de travail de l'appareil.</dd>
 </dl>
 
 <h2 id="parcours">Les gestes du quotidien</h2>
@@ -107,6 +109,23 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
  <li>La facture passe en « partiellement réglée » puis « soldée ». Les factures non soldées à la fin de l'exercice sont reprises dans le bilan comme créances ou dettes.</li>
 </ol>
 
+<h3>Importer vos ventes SumUp</h3>
+<ol class="steps">
+ <li>Dans SumUp, exportez le rapport de transactions au format CSV.</li>
+ <li>Dans <b>🏦 Rapprochement</b>, carte « Import SumUp », choisissez le fichier. L'outil regroupe les paiements par <b>versement</b> et affiche, pour chacun, les ventes, les frais et la somme réellement reçue en banque. Les paiements en échec sont ignorés ; ceux qui ne sont pas encore versés sont signalés.</li>
+ <li>Choisissez la typologie des ventes, celle des frais, un client (« Particulier » par défaut) et, si besoin, un événement. Corrigez les dates marquées « estimée » d'après votre relevé, décochez ce que vous ne voulez pas, puis <span class="b">Importer</span>.</li>
+ <li>Chaque versement crée une recette (ventes) et une dépense (frais) datées du versement. Au rapprochement, il apparaît sur <b>une seule ligne</b>, égale à la somme reçue en banque.</li>
+</ol>
+<div class="tip">Un versement déjà importé est reconnu et n'est pas importé deux fois. Si le fichier couvre plusieurs années, les exercices manquants sont créés après votre confirmation ; les versements d'un exercice clôturé sont ignorés.</div>
+
+<h3>Suivre le stock de livres</h3>
+<ol class="steps">
+ <li>Dans <b>📦 Stocks</b>, créez votre titre avec son stock initial, son prix et, si vous voulez, un seuil d'alerte.</li>
+ <li>Quand vous saisissez une <b>facture</b>, indiquez le nombre de livres : une facture client le retire du stock, une facture fournisseur l'ajoute.</li>
+ <li>Pour une vente sans facture (salon, vente payée par SumUp), un don ou un service de presse, notez un <b>mouvement de stock</b> de type sortie. Après un comptage, utilisez « Inventaire » : l'outil calcule l'écart.</li>
+ <li>Le document « État des stocks de livres » (Documents comptables) donne, pour l'exercice, le stock de début, les entrées, les sorties et le stock de fin.</li>
+</ol>
+
 <h3>Faire un rapprochement bancaire</h3>
 <ol class="steps">
  <li>Dans <b>🏦 Rapprochement</b>, saisissez la date du relevé et son solde final, puis <span class="b">Nouveau relevé</span>.</li>
@@ -120,7 +139,7 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
 <ol class="steps">
  <li>Vérifiez le rapprochement bancaire et les factures encore ouvertes.</li>
  <li>Dans <b>📅 Exercices</b>, cliquez sur <span class="b">🔒 Clôturer</span> sur la ligne de l'exercice. L'outil affiche recettes, dépenses, résultat et solde de clôture, puis demande confirmation.</li>
- <li>L'exercice suivant est créé avec le solde de clôture en report. Gardez l'archive JSON proposée par le bouton 📦.</li>
+ <li>L'exercice suivant est créé avec le solde de clôture en report. Une archive JSON de l'exercice est enregistrée automatiquement dans votre Drive (dossier Archives) ; le bouton 📦 permet d'en refaire une.</li>
  <li>Dans <b>📚 Documents comptables</b>, choisissez l'exercice puis exportez le livre-journal, le compte de résultat et le bilan pour l'assemblée générale.</li>
 </ol>
 <p>Un exercice clos reste consultable. Pour le corriger, cliquez sur 🔓 et tapez son nom pour confirmer ; refermez-le ensuite.</p>
@@ -135,16 +154,15 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
 </ul>
 
 <h2 id="donnees">Où sont vos données</h2>
-<p>Elles sont enregistrées dans le navigateur de l'appareil utilisé. Trois protections s'ajoutent :</p>
-<dl>
- <dt>Synchronisation Google Drive</dt>
- <dd>Dans <b>🎨 Personnalisation</b>, puis bouton <span class="b">☁ Connecter Google Drive</span> en haut de page. Un fichier est créé dans votre Drive et partagé entre ordinateur et téléphone ; les ajouts faits sur les deux appareils sont fusionnés. La synchronisation se fait à l'ouverture, toutes les 5 minutes et au retour sur la page. La session Google dure environ une heure : si le bouton demande de se reconnecter, un clic suffit.</dd>
- <dt>Sauvegarde automatique dans un fichier</dt>
- <dd>Sur ordinateur, avec Chrome ou Edge (ou Brave après activation d'une option), l'outil écrit un fichier JSON toutes les 5 minutes dans le dossier de votre choix.</dd>
- <dt>Sauvegarde manuelle</dt>
- <dd>« Sauvegarde JSON manuelle » télécharge tout. « Restaurer un JSON » le recharge. Pensez-y avant tout changement important.</dd>
-</dl>
-<div class="warn"><b>Justificatifs :</b> les photos et PDF restent sur l'appareil où ils ont été ajoutés, et sont envoyés dans un dossier de votre Drive à la synchronisation. Ils ne sont pas dans la sauvegarde JSON. Sans synchronisation Drive, vider les données du navigateur les efface.</div>
+<p><b>Google Drive est le seul lieu de sauvegarde.</b> L'outil ne propose ni sauvegarde sur l'ordinateur ni export de secours. Dans votre Drive, il crée le dossier « Métro, Bulles et Dodo - Comptabilité », qui contient :</p>
+<ul>
+ <li>le <b>fichier de données</b> (opérations, factures, clients, adhérents, exercices…) ;</li>
+ <li><b>Pièces justificatives</b>, avec <b>un sous-dossier par année</b> (2025, 2026…) : chaque fichier est nommé « date_libellé_nom » ;</li>
+ <li><b>Archives</b>, avec une archive JSON par exercice clôturé.</li>
+</ul>
+<p>Le navigateur ne garde qu'une <b>copie de travail</b>, nécessaire pour que l'outil fonctionne. Chaque modification est envoyée sur Drive quelques secondes plus tard, puis toutes les 5 minutes et au retour sur la page ; les ajouts faits sur l'ordinateur et le téléphone sont fusionnés.</p>
+<p>Un <b>bandeau jaune</b> en haut de page vous prévient quand Drive n'est pas connecté, quand une reconnexion est nécessaire ou quand des modifications attendent d'être envoyées. La session Google dure environ une heure : un clic sur « Connecter Google Drive » suffit.</p>
+<div class="warn"><b>À retenir :</b> tant que le bandeau jaune est affiché, vos dernières saisies ne sont que dans ce navigateur. Les justificatifs partent sur Drive à la synchronisation ; une fois envoyés, ils ne sont plus gardés sur l'appareil et s'ouvrent depuis Drive.</div>
 
 <h2 id="telephone">Sur téléphone</h2>
 <p>Ouvrez l'adresse de l'outil dans Chrome, puis menu ⋮ → « Installer l'application ». Elle apparaît ensuite avec son icône, en plein écran, et sert surtout à saisir une dépense avec une photo de la facture et à consulter les comptes. Connectez le même compte Google Drive sur le téléphone pour retrouver les mêmes données.</p>
@@ -155,7 +173,8 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
  <li>La TVA et les activités commerciales qui y sont soumises.</li>
  <li>Les reçus fiscaux pour les dons.</li>
  <li>Le budget prévisionnel et le suivi des subventions.</li>
- <li>L'import direct depuis un compte SumUp ou un autre prestataire de paiement : exportez ses transactions en CSV, puis saisissez-les ou utilisez « Importer des opérations CSV ».</li>
+ <li>La connexion automatique à SumUp : l'import se fait en déposant le fichier CSV exporté depuis SumUp.</li>
+ <li>La valorisation comptable des stocks : l'outil compte des exemplaires, pas des euros de stock.</li>
 </ul>
 <div class="warn">Cet outil aide à tenir et à présenter les comptes ; il ne remplace pas un expert-comptable. Selon vos subventions et votre activité, des obligations supplémentaires peuvent s'appliquer : faites relire vos documents annuels par un professionnel ou votre fédération.</div>
 
@@ -165,7 +184,10 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
 <details><summary>Le solde de la caisse est négatif.</summary><p>Une dépense en espèces dépasse l'argent en caisse. Vérifiez qu'un paiement n'a pas été saisi en espèces par erreur et que l'encours initial de la caisse est juste (🏛️ Bureau).</p></details>
 <details><summary>L'écart du rapprochement n'est pas à zéro.</summary><p>Regardez les opérations non pointées et les lignes du relevé sans correspondance. Les chèques émis mais pas encore débités expliquent souvent un écart temporaire.</p></details>
 <details><summary>Google Drive refuse la connexion.</summary><p>L'application Google doit autoriser votre adresse comme utilisateur test, et l'outil doit être ouvert depuis son adresse en ligne (https), pas depuis un fichier sur l'ordinateur.</p></details>
-<details><summary>J'ai changé d'ordinateur : comment récupérer mes données ?</summary><p>Connectez Google Drive sur le nouvel appareil, ou utilisez « Restaurer un JSON » avec votre dernière sauvegarde.</p></details>
+<details><summary>Mon import SumUp contient des dates « estimées ».</summary><p>SumUp n'indique pas toujours la date du versement dans sa référence. Comparez avec votre relevé de banque et corrigez la date avant d'importer : c'est elle qui sert au rapprochement.</p></details>
+<details><summary>Le stock d'un titre est négatif.</summary><p>Une facture ou une sortie dépasse le stock connu. Vérifiez le stock initial du titre et les factures de l'imprimeur, ou faites un « Inventaire » après comptage.</p></details>
+<details><summary>J'ai changé d'ordinateur : comment récupérer mes données ?</summary><p>Ouvrez l'outil à son adresse en ligne et cliquez sur « Connecter Google Drive » avec le même compte Google : les données et les justificatifs se rechargent depuis Drive.</p></details>
+<details><summary>Un bandeau jaune « Google Drive n'est pas connecté » s'affiche.</summary><p>Vos saisies ne sont alors que dans ce navigateur. Cliquez sur « Connecter Google Drive » : elles partent sur Drive tout de suite après la connexion.</p></details>
 </main>
 </div>
 </body>

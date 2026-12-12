@@ -31,7 +31,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .r{color:var(--ok)}.d{color:var(--ko)}tr.h td{font-weight:700;background:var(--bg)}
 .mut{color:var(--mut)}.tag{display:inline-block;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);font-size:12px}
 .logo{height:46px;background:#fff;border-radius:6px;padding:3px}
-.only-print{display:none}a{color:var(--ac)}.sub{display:none}.sub.on{display:block}td.wrap{white-space:normal;min-width:240px}
+.only-print{display:none}#gWarn:not(:empty){margin:10px 20px 0;padding:10px 14px;border-radius:10px;background:#fff4dc;color:#3a2a00;border-left:4px solid #e0a22b;display:flex;gap:12px;align-items:center;flex-wrap:wrap}a{color:var(--ac)}.sub{display:none}.sub.on{display:block}td.wrap{white-space:normal;min-width:240px}
 .modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}.modal[hidden]{display:none}
 header{position:relative;border-bottom:0}header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb,#1dd1a1,#5f27cd)}
 .layout{display:flex;align-items:flex-start}
@@ -53,19 +53,9 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
 </style>
 </head>
 <body>
-<header><h1 style="display:flex;align-items:center;gap:12px"><img class="logo" id="hLogo" alt="Logo"><span id="hName"></span></h1><button class="b p noprint" id="cloudBtn" onclick="cloudClick()">💾 …</button><button class="b p noprint" id="gBtn" onclick="gClick()">☁ …</button><a class="noprint" href="aide.html" target="_blank" rel="noopener" style="padding:7px 12px;border:1px solid var(--bd);border-radius:8px;text-decoration:none;color:var(--tx);background:var(--card)">❓ Aide</a></header>
-<div class="modal noprint" id="modal" hidden><div class="card" style="max-width:540px">
- <h2 style="margin-top:0">💾 Sauvegarde automatique</h2>
- <p>Choisissez où enregistrer vos données : un <b>dossier local</b> de votre ordinateur (Documents, clé USB, disque externe…), ou, si vous le souhaitez, un dossier synchronisé (Drive, OneDrive, Dropbox…). L'application y écrit votre fichier JSON <b>toutes les 5 minutes</b> tant qu'elle est ouverte et qu'il y a des modifications. Vous pouvez aussi simplement récupérer une sauvegarde locale existante.</p>
- <p class="d" id="fsaWarn" hidden>Ce navigateur ne permet pas (ou plus précisément n'autorise pas encore) l'écriture automatique de fichiers. <b>Sur Brave</b> : ouvrez <code>brave://flags/#file-system-access-api</code>, passez l'option sur « Enabled », relancez Brave puis rouvrez ce fichier. Sinon, utilisez Chrome ou Edge ; à défaut, la sauvegarde JSON manuelle (onglet Personnalisation) reste disponible.</p>
- <div class="row" id="mBtns">
-  <button class="b p" id="reconBtn" onclick="cloudClick()" hidden></button>
-  <button class="b p fsa" onclick="pickNew()">📁 Choisir l'emplacement (nouveau fichier)</button>
-  <button class="b fsa" onclick="pickExisting()">📂 Reprendre une sauvegarde (et continuer à l'alimenter)</button>
-  <button class="b" onclick="closeModal()">Plus tard</button></div>
- <label style="margin-top:12px">💾 Restaurer simplement depuis un fichier JSON local (sans sauvegarde auto)<input type="file" accept=".json" onchange="restore(this);closeModal()"></label>
-</div></div>
+<header><h1 style="display:flex;align-items:center;gap:12px"><img class="logo" id="hLogo" alt="Logo"><span id="hName"></span></h1><button class="b p noprint" id="gBtn" onclick="gClick()">☁ …</button><a class="noprint" href="aide.html" target="_blank" rel="noopener" style="padding:7px 12px;border:1px solid var(--bd);border-radius:8px;text-decoration:none;color:var(--tx);background:var(--card)">❓ Aide</a></header>
 <div class="layout"><nav class="noprint" id="nav"></nav><div class="content">
+<div class="noprint" id="gWarn"></div>
 <div class="noprint" id="exoBar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:4px 20px 8px"></div>
 <main>
 <h2 class="pagetitle noprint" id="pageTitle"></h2>
@@ -102,11 +92,28 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
   <label>Compte<input id="oCompte" readonly style="width:110px"></label>
   <label>Référence de la pièce<input id="oPiece" placeholder="ex. FAC-2026-014" style="width:160px"></label>
   <label>🧾 Règle la facture<select id="oFac" onchange="facPick()" style="max-width:260px"></select></label>
-  <label style="flex:1 1 100%">📎 Justificatifs (photo ou PDF — plusieurs possibles)<input type="file" id="oFile" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
+  <label style="flex:1 1 100%">📎 Justificatifs (photo ou PDF) — rangés dans Drive › Pièces justificatives › année<input type="file" id="oFile" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
   <div id="pjList" style="flex:1 1 100%"></div>
   <button class="b p" onclick="saveOp()">Enregistrer</button><button class="b" onclick="resetForm()">Annuler</button>
  </div></div>
 
+</section>
+
+<section class="tab" id="t-stocks">
+ <div class="kpis" id="stK"></div>
+ <div class="card"><h3 style="margin-top:0" id="lvFt">📚 Titre de livre</h3><div class="row">
+  <label>Titre<input id="lvTitre" style="width:240px"></label><label>Prix de vente TTC (€)<input id="lvPrix" inputmode="decimal" style="width:120px"></label>
+  <label>Stock initial<input id="lvInit" type="number" step="1" style="width:110px"></label><label>Alerte si stock ≤<input id="lvSeuil" type="number" min="0" style="width:100px"></label>
+  <button class="b p" onclick="saveLivre()">Enregistrer</button><button class="b" onclick="resetLivre()">Annuler</button></div>
+  <p class="mut" style="margin-bottom:0">Le stock initial est celui que vous aviez au tout début du suivi. Ensuite, les factures clients retirent des livres du stock, les factures fournisseurs (imprimeur) en ajoutent, et les autres mouvements (ventes directes, dons, inventaire) se notent plus bas.</p></div>
+ <div class="card tw"><table id="stkTbl"></table></div>
+ <div class="card"><h3 style="margin-top:0">🔁 Mouvement de stock</h3><div class="row">
+  <label>Date<input type="date" id="mvDate"></label><label>Titre<select id="mvLivre"></select></label>
+  <label>Type<select id="mvType"><option value="entree">📥 Entrée (réception, retour, don reçu)</option><option value="sortie">📤 Sortie (vente directe, don, service de presse, perte)</option><option value="inv">🧮 Inventaire (quantité constatée)</option></select></label>
+  <label>Quantité<input id="mvQte" type="number" min="0" step="1" style="width:100px"></label>
+  <label style="flex:1;min-width:180px">Motif<input id="mvMotif" placeholder="ex. Vente au salon du livre"></label>
+  <button class="b p" onclick="saveMv()">Enregistrer</button></div></div>
+ <div class="card tw"><h3 style="margin-top:0">Historique des mouvements</h3><table id="mvTbl"></table></div>
 </section>
 
 <section class="tab" id="t-events">
@@ -141,14 +148,11 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
  <div class="card"><h3 style="margin-top:0">☁ Synchronisation Google Drive (PC + téléphone)</h3><div class="row">
   <label>Client ID Google (OAuth)<input id="gCid" style="width:380px" placeholder="xxxx.apps.googleusercontent.com"></label>
   <button class="b p" onclick="gSaveCid()">Enregistrer</button><button class="b" onclick="gSync(true)">Synchroniser maintenant</button></div>
-  <p class="mut">Fonctionne uniquement avec la version hébergée en https (voir GUIDE-INSTALLATION). Le fichier « compta-asso-metro-bulles-dodo.json » est créé dans votre Drive et partagé entre tous vos appareils ; les modifications sont fusionnées.</p></div>
- <div class="card"><h3 style="margin-top:0">Sauvegarde / import</h3><div class="row">
-  <button class="b p" onclick="openModal()">💾 Emplacement de sauvegarde auto</button>
-  <button class="b" onclick="backup()">⬇ Sauvegarde JSON manuelle</button>
-  <label>Restaurer un JSON<input type="file" accept=".json" onchange="restore(this)"></label>
+  <p class="mut">Google Drive est le seul lieu de sauvegarde : il n'y a ni sauvegarde sur l'ordinateur ni export de secours. Dans votre Drive, le dossier « Métro, Bulles et Dodo - Comptabilité » contient le fichier de données, « Pièces justificatives » (un sous-dossier par année) et « Archives ». Ce navigateur ne garde qu'une copie de travail, mise à jour à chaque modification. Fonctionne uniquement depuis l'adresse en ligne (https), voir GUIDE-INSTALLATION.</p></div>
+ <div class="card"><h3 style="margin-top:0">📥 Import et maintenance</h3><div class="row">
   <label>Importer des opérations CSV<input type="file" accept=".csv" onchange="importCsv(this)"></label>
-  <button class="b x" onclick="wipe()">Tout effacer</button></div>
-  <p class="mut">CSV attendu (séparateur ;) : date;sens(R/D);typologie;libellé;montant;règlement;pièce. Pensez à sauvegarder régulièrement : les données vivent dans le navigateur.</p></div>
+  <button class="b x" onclick="clearCache()">🧹 Vider la copie de travail de cet appareil</button></div>
+  <p class="mut">CSV attendu (séparateur ;) : date;sens(R/D);typologie;libellé;montant;règlement;pièce. « Vider la copie de travail » supprime les données gardées dans ce navigateur : elles sont ensuite rechargées depuis Google Drive.</p></div>
 
 </section>
 
@@ -157,7 +161,7 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
  <div class="card"><h3 style="margin-top:0" id="xFt">Nouvel exercice</h3><div class="row">
   <label>Nom<input id="xNom" style="width:140px" placeholder="ex. 2027"></label><label>Début<input type="date" id="xDeb"></label><label>Fin<input type="date" id="xFin"></label>
   <button class="b p" onclick="saveExoForm()">Enregistrer</button><button class="b" onclick="resetExoForm()">Annuler</button></div>
-  <p class="mut" style="margin-bottom:0">Clôturer un exercice verrouille ses opérations (ajout, modification, suppression) et reporte son solde de clôture sur l'exercice suivant. « Ouvrir » affiche un exercice archivé ; « 🔓 » le déverrouille après confirmation. « 📦 » télécharge une archive JSON de l'exercice.</p></div>
+  <p class="mut" style="margin-bottom:0">Clôturer un exercice verrouille ses opérations (ajout, modification, suppression) et reporte son solde de clôture sur l'exercice suivant. « Ouvrir » affiche un exercice archivé ; « 🔓 » le déverrouille après confirmation. « 📦 » enregistre une archive JSON de l'exercice dans votre Drive (dossier Archives).</p></div>
  <div class="card tw"><table id="xTbl"></table></div>
  <div class="card"><h3 style="margin-top:0">Journal des clôtures et déverrouillages</h3><div class="tw"><table id="xLog"></table></div></div>
 </section>
@@ -169,6 +173,7 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
   <label>N°<input id="fcNum" style="width:130px"></label><label>Date<input type="date" id="fcDate"></label><label>Échéance<input type="date" id="fcEch"></label>
   <label>Client / tiers<select id="fcCli"></select></label>
   <label style="flex:1;min-width:180px">Libellé<input id="fcLib"></label><label>Montant TTC (€)<input id="fcMt" inputmode="decimal" style="width:110px"></label>
+  <div style="flex:1 1 100%"><label>📚 Livres sur cette facture (met à jour le stock : une facture client retire des livres, une facture fournisseur en ajoute)</label><div id="fcLignes"></div></div>
   <button class="b p" onclick="saveFac()">Enregistrer</button><button class="b" onclick="resetFac()">Annuler</button></div>
   <p class="mut" style="margin-bottom:0">En comptabilité de trésorerie, une facture n'est ni une recette ni une dépense : elle le devient quand le règlement est enregistré (bouton « Régler » → onglet Saisie, la facture est alors rattachée à l'opération). Les factures non soldées sont reprises automatiquement comme créances ou dettes dans le bilan.</p></div>
  <div class="card noprint"><div class="row"><label>Statut<select id="ffSt" onchange="renderFac()"><option value="">Toutes</option><option value="open">Ouvertes</option><option value="late">En retard</option><option value="paid">Soldées</option></select></label><label>Recherche<input id="ffQ" oninput="renderFac()" placeholder="🔎 n°, tiers, libellé…"></label></div></div>
@@ -181,12 +186,16 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
   <div class="row"><label>Relevé en cours<select id="rSel" onchange="rpSel(this.value)" style="min-width:240px"></select></label>
    <label>Date du nouveau relevé<input type="date" id="rDate"></label><label>Solde de fin de relevé (€)<input id="rSolde" inputmode="decimal" style="width:130px"></label>
    <button class="b p" onclick="rpAdd()">➕ Nouveau relevé</button></div></div>
+ <div class="card noprint"><h3 style="margin-top:0">🏪 Import SumUp (CSV)</h3>
+  <p class="mut">Exportez vos transactions depuis SumUp (rapport de transactions, au format CSV), puis importez-les ici. L'outil regroupe les paiements par <b>versement</b> : chaque versement devient une recette (ventes brutes) et une dépense (frais SumUp) dont la différence est exactement la somme reçue sur votre compte bancaire. Au rapprochement, le versement apparaît sur une seule ligne.</p>
+  <label>Fichier CSV SumUp<input type="file" accept=".csv,.txt" onchange="sumCsv(this)"></label></div>
+ <div id="sumBody"></div>
  <div id="rBody"></div>
 </section>
 
 <section class="tab" id="t-docs">
  <div class="card noprint"><div class="row">
-  <label>Document<select id="dType" onchange="renderDoc()"><option value="journal">📒 Livre-journal (tous comptes)</option><option value="caisse">💶 Journal de caisse (recettes et paiements en espèces)</option><option value="banque">🏦 Journal de banque</option><option value="cr">📊 Compte de résultat simplifié</option><option value="bilan">⚖️ Bilan simplifié</option><option value="events">🎪 Bilan par événement</option><option value="factures">🧾 Échéancier des factures</option><option value="clients">🤝 Synthèse par client</option></select></label>
+  <label>Document<select id="dType" onchange="renderDoc()"><option value="journal">📒 Livre-journal (tous comptes)</option><option value="caisse">💶 Journal de caisse (recettes et paiements en espèces)</option><option value="banque">🏦 Journal de banque</option><option value="cr">📊 Compte de résultat simplifié</option><option value="bilan">⚖️ Bilan simplifié</option><option value="events">🎪 Bilan par événement</option><option value="factures">🧾 Échéancier des factures</option><option value="stocks">📦 État des stocks de livres</option><option value="clients">🤝 Synthèse par client</option></select></label>
   <button class="b p" onclick="window.print()">PDF (imprimer)</button>
   <button class="b" onclick="exportDoc('csv')">CSV</button>
   <button class="b" onclick="exportDoc('xls')">Excel</button></div>
@@ -214,7 +223,7 @@ const fdate=d=>d?d.split('-').reverse().join('/'):'';
 const today=()=>new Date().toISOString().slice(0,10);
 
 function defaults(){const y=new Date().getFullYear(),c=(n,s)=>({id:'cat_'+n.toLowerCase().replace(/[^a-z]+/g,''),nom:n,sens:s});
- return{assoc:'Métro, Bulles et Dodo',siret:'923 985 832 00016',ape:'94.99Z',rna:'W941019058',adresse:'13 rue Paul Vaillant-Couturier, 94700 Maisons-Alfort',bureau:[],decisions:[],adherents:[],del:[],events:[],factures:[],releves:[],caisseInit:0,banqueInit:0,clients:[{id:'cli_particulier',nom:'Particulier',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : particuliers non identifiés'},{id:'cli_organisme',nom:'Entreprise / organisme (divers)',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : organismes non identifiés'}],exos:[{id:'exo_'+y+'-01-01',nom:String(y),debut:y+'-01-01',fin:y+'-12-31',closed:false,log:[]}],debut:y+'-01-01',fin:y+'-12-31',soldeInit:0,
+ return{assoc:'Métro, Bulles et Dodo',siret:'923 985 832 00016',ape:'94.99Z',rna:'W941019058',adresse:'13 rue Paul Vaillant-Couturier, 94700 Maisons-Alfort',bureau:[],decisions:[],adherents:[],del:[],events:[],factures:[],releves:[],livres:[{id:'liv_defaut',titre:'Livre',prix:0,stockInit:0,seuil:0}],stock:[],caisseInit:0,banqueInit:0,clients:[{id:'cli_particulier',nom:'Particulier',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : particuliers non identifiés'},{id:'cli_organisme',nom:'Entreprise / organisme (divers)',type:'Générique',email:'',tel:'',adresse:'',note:'Client générique : organismes non identifiés'}],exos:[{id:'exo_'+y+'-01-01',nom:String(y),debut:y+'-01-01',fin:y+'-12-31',closed:false,log:[]}],debut:y+'-01-01',fin:y+'-12-31',soldeInit:0,
  cats:[c('Cotisations','R'),c('Dons','R'),c('Subventions','R'),c('Événements / manifestations','R'),c('Ventes (buvette, boutique)','R'),c('Autres produits','R'),
  c('Achats de matériel','D'),c('Fournitures et petit équipement','D'),c('Frais de déplacement','D'),c('Assurance','D'),c('Location de salles / matériel','D'),c('Communication','D'),c('Frais bancaires','D'),c('Rémunérations et charges sociales','D'),c('Autres charges','D')],
  ops:[],eng:[]}}
@@ -223,7 +232,7 @@ function mig(d){const D=defaults(),lg=!!d&&d.banqueInit===undefined&&d.caisseIni
  d=Object.assign(D,d||{});if(lg){d.banqueInit=d.soldeInit||0;d.caisseInit=0}if(d.assoc==='Mon association')d.assoc=D.assoc;if(!d.exos.length)d.exos=D.exos;
  const f0=d.exos.slice().sort((a,b)=>a.debut.localeCompare(b.debut))[0].id;(d.eng||[]).forEach(e=>{if(!e.exo)e.exo=f0});return d}
 let S;try{S=mig(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=defaults()}
-const save=()=>{S.savedAt=new Date().toISOString();dirty=gdirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Stockage local indisponible : pensez à la sauvegarde JSON.')}};
+const save=()=>{S.savedAt=new Date().toISOString();gdirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Stockage de cet appareil plein ou indisponible : vérifiez que Google Drive est bien synchronisé.')}gWarnRender();gSoon()};
 const catName=id=>(S.cats.find(c=>c.id===id)||{nom:'(supprimée)'}).nom;
 const signed=o=>o.sens==='R'?o.montant:-o.montant;
 /* ===== Exercices comptables ===== */
@@ -245,7 +254,7 @@ function rangeAfter(e){const d=new Date(e.fin+'T00:00:00Z');d.setUTCDate(d.getUT
 function addExo(nom,debut,fin){const o={id:'exo_'+debut,nom,debut,fin,closed:false,log:[]};S.exos.push(o);return o}
 
 /* Navigation */
-const TABS=[['dash','📊','Tableau de bord'],['saisie','✍️','Saisie'],['factures','🧾','Factures'],['events','🎪','Événements'],['clients','🤝','Clients'],['adherents','🎟️','Adhérents'],['bureau','🏛️','Bureau'],['docs','📚','Documents comptables'],['rappro','🏦','Rapprochement'],['exos','📅','Exercices'],['perso','🎨','Personnalisation']];
+const TABS=[['dash','📊','Tableau de bord'],['saisie','✍️','Saisie'],['factures','🧾','Factures'],['stocks','📦','Stocks'],['events','🎪','Événements'],['clients','🤝','Clients'],['adherents','🎟️','Adhérents'],['bureau','🏛️','Bureau'],['docs','📚','Documents comptables'],['rappro','🏦','Rapprochement'],['exos','📅','Exercices'],['perso','🎨','Personnalisation']];
 $('nav').innerHTML=TABS.map(([k,ic,l])=>`<button data-k="${k}" onclick="show('${k}')"><span class="ic">${ic}</span>${l}</button>`).join('');
 function show(k){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+k));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const t=TABS.find(x=>x[0]===k);if(t)$('pageTitle').textContent=t[1]+' '+t[2];renderAll();scrollTo(0,0)}
@@ -306,6 +315,8 @@ function buildDoc(type){const ops=exOps(),sub=`${S.assoc} — Exercice ${X().nom
   S.clients.slice().sort((a,b)=>(a.type||'').localeCompare(b.type||'')||a.nom.localeCompare(b.nom)).forEach(c=>{const [n,r,d]=sm(ops.filter(o=>o.cli===c.id));rows.push([c.nom,c.type||'',String(n),g(r),g(d),g(r-d)])});
   const [n0,r0,d0]=sm(ops.filter(o=>!o.cli||!S.clients.some(c=>c.id===o.cli))),[n1,r1,d1]=sm(ops);rows.push(['Sans client associé','',String(n0),g(r0),g(d0),g(r0-d0)],['TOTAL','',String(n1),g(r1),g(d1),g(r1-d1)]);
   return{title:'Synthèse par client',sub,head:['Client / tiers','Type','Opérations','Recettes (€)','Dépenses (€)','Solde (€)'],rows,numCols:[2,3,4,5]};}
+ if(type==='stocks'){const g=n=>n.toFixed(2).replace('.',','),rows=S.livres.map(l=>{const t=stockStats(l,X());return[l.titre,String(t.open),String(t.ent),String(t.sor),String(t.aj),String(t.close),l.prix?g(l.prix):'']});
+  return{title:'État des stocks de livres',sub,head:['Titre','Stock au début','Entrées','Sorties','Ajustements','Stock à la fin','Prix de vente (€)'],rows,numCols:[1,2,3,4,5,6]};}
  if(type==='factures'){const g=n=>n.toFixed(2).replace('.',','),rows=S.factures.filter(f=>facRest(f)>0.004||(f.date>=XD()&&f.date<=XF())).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date)).map(f=>{const r=facRest(f);return[f.num||'',f.type==='C'?'À encaisser':'À payer',cliName(f.tiers)||f.lib,fdate(f.date),fdate(f.ech),g(f.montant),g(f.montant-r),g(r),facSt(f)[1].replace(/^\S+\s/,'')]});
   return{title:'Échéancier des factures',sub,head:['N°','Type','Tiers','Date','Échéance','Montant (€)','Réglé (€)','Reste dû (€)','Statut'],rows,numCols:[5,6,7]};}
  if(type==='events'){const g=n=>n.toFixed(2).replace('.',','),rows=[],sm=L=>[L.length,L.filter(o=>o.sens==='R').reduce((a,o)=>a+o.montant,0),L.filter(o=>o.sens==='D').reduce((a,o)=>a+o.montant,0)];
@@ -338,16 +349,14 @@ function exportDoc(fmt,d0){const d=d0||DOC,base=d.title.toLowerCase().replace(/[
 
 /* Données */
 function saveSettings(){S.assoc=$('sName').value||'Métro, Bulles et Dodo';S.siret=$('sSiret').value;S.ape=$('sApe').value;S.rna=$('sRna').value;S.adresse=$('sAdr').value;S.caisseInit=num($('sCaisse').value);S.banqueInit=num($('sBanque').value);S.soldeInit=S.caisseInit+S.banqueInit;save();resetF();renderAll()}
-function backup(){dl(`sauvegarde-compta-asso-${today()}.json`,'application/json',JSON.stringify(S,null,2))}
-function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.ops||!d.cats)throw 0;if(!confirm('Remplacer toutes les données actuelles ?'))return;S=mig(d);save();resetF();renderAll()}catch(e){alert('Fichier JSON invalide.')}};r.readAsText(f);inp.value=''}
 function importCsv(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let n=0;r.result.replace(/^\ufeff/,'').split(/\r?\n/).forEach(l=>{const c=l.split(';').map(x=>x.replace(/^"|"$/g,'').trim());if(c.length<5||!/^\d{4}-\d{2}-\d{2}$|^\d{2}\/\d{2}\/\d{4}$/.test(c[0]))return;
  const date=c[0].includes('/')?c[0].split('/').reverse().join('-'):c[0],sens=/^d/i.test(c[1])?'D':'R';if(lockedAt(date))return;let cat=S.cats.find(k=>k.nom.toLowerCase()===c[2].toLowerCase()&&k.sens===sens);if(!cat){cat={id:uid(),nom:c[2]||'Autres',sens};S.cats.push(cat)}
  S.ops.push({id:uid(),date,sens,cat:cat.id,lib:c[3],montant:Math.abs(num(c[4])),mode:c[5]||'Virement',piece:c[6]||''});n++});save();renderAll();alert(n+' opération(s) importée(s).')};r.readAsText(f);inp.value=''}
-function wipe(){if(confirm('Effacer TOUTES les données ? (pensez à sauvegarder)')){S=defaults();save();resetF();resetForm();renderAll()}}
+
 
 function renderAll(){$('hName').textContent=S.assoc;$('hLogo').src=LOGO;document.title=S.assoc+' – Gestion associative';$('printHead').innerHTML=`<img src="${LOGO}" style="height:70px"><div><b style="font-size:18px">${esc(S.assoc)}</b><br>${esc(S.adresse)}<br>${esc(idInfo())}</div>`;Object.keys(LISTS).forEach(renderList);{const a=$('oEv').value,b=$('fEv').value,a2=$('oCli').value,b2=$('fCli').value;fillEv($('oEv'),false);fillEv($('fEv'),true);fillCli($('oCli'),false);fillCli($('fCli'),true);$('oEv').value=a;$('fEv').value=b;$('oCli').value=a2;$('fCli').value=b2;const a3=$('oFac').value,a4=$('fcCli').value;fillFac($('oFac'));$('oFac').value=a3;fillCli($('fcCli'),false);$('fcCli').value=a4}fillCatSelect($('fCat'),'',true);if(!$('fFrom').value&&!$('fTo').value){$('fFrom').value=XD();$('fTo').value=XF()}
  $('sName').value=S.assoc;$('gCid').value=localStorage.getItem('gcid')||GOOGLE_CLIENT_ID;$('sSiret').value=S.siret;$('sApe').value=S.ape;$('sRna').value=S.rna;$('sAdr').value=S.adresse;$('sCaisse').value=S.caisseInit;$('sBanque').value=S.banqueInit;
- if(!editId)fillCatSelect($('oCat'),$('oSens').value);renderDash();renderCats();renderEv();renderDoc();renderExoBar();renderExos();renderSaisieInfo();renderFac();renderRappro()}
+ if(!editId)fillCatSelect($('oCat'),$('oSens').value);renderDash();renderCats();renderEv();renderDoc();renderExoBar();renderExos();renderSaisieInfo();renderFac();renderRappro();renderStock();fcRender();renderSum()}
 /* ===== Bureau, décisions, adhérents ===== */
 const FONC=['Président·e','Vice-président·e','Trésorier·ère','Trésorier·ère adjoint·e','Secrétaire','Secrétaire adjoint·e','Membre du bureau'];
 const LISTS={
@@ -389,51 +398,6 @@ function renderList(k){const L=LISTS[k],rows=listRows(k),all=S[k];
  $(k+'_sum').textContent=`${all.length} entrée(s)${ex} · Édité le ${fdate(today())}`}
 function exportList(k,fmt){const L=LISTS[k];exportDoc(fmt,{title:L.t,sub:S.assoc+' — édité le '+fdate(today()),head:L.f.map(f=>f[1]),rows:listRows(k).map(o=>L.f.map(f=>f[2]==='num'?String(o[f[0]]||'').replace('.',','):cell(o,f)))})}
 
-/* ===== Sauvegarde auto (dossier synchronisé = cloud) ===== */
-const FSA=!!(window.showSaveFilePicker&&window.showOpenFilePicker),EVERY=5*60*1000;
-const JSONT=[{description:'Sauvegarde JSON',accept:{'application/json':['.json']}}];
-let fh=null,dirty=false,gdirty=false,lastOk='',lastErr='',state='none';
-const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('compta_asso_cfg',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-const idbGet=async k=>{try{const d=await idb();return await new Promise(res=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}};
-const idbSet=async(k,v)=>{try{const d=await idb();await new Promise(res=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=res;t.onerror=res})}catch(e){}};
-function setState(s){state=s;const b=$('cloudBtn');
- b.textContent={none:'💾 Sauvegarde non configurée',perm:'💾 Reconnecter la sauvegarde',ok:'💾 Sauvegardé à '+lastOk,err:'⚠ Échec de sauvegarde – réessayer'}[s];
- b.classList.toggle('p',s!=='ok')}
-function openModal(){$('fsaWarn').hidden=FSA;document.querySelectorAll('#mBtns .fsa').forEach(e=>e.hidden=!FSA);
- const r=$('reconBtn');r.hidden=!(fh&&state==='perm');if(fh)r.textContent='🔗 Reconnecter « '+fh.name+' »';
-$('modal').hidden=false}
-const closeModal=()=>{$('modal').hidden=true};
-async function perm(ask){if(!fh)return false;const o={mode:'readwrite'};
- try{if(await fh.queryPermission(o)==='granted')return true;return !!ask&&await fh.requestPermission(o)==='granted'}catch(e){return false}}
-async function pushNow(ask){
- if(!fh)return openModal();
- try{if(!await perm(ask)){setState('perm');return}
-  const w=await fh.createWritable();await w.write(JSON.stringify(S,null,2));await w.close();
-  dirty=false;lastOk=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});setState('ok')}
- catch(e){console.error(e);lastErr=(e&&e.name?e.name+' : ':'')+((e&&e.message)||e);setState('err')}}
-async function useHandle(h,fromExisting){
- fh=h;await idbSet('h',h);
- if(!await perm(true)){setState('perm');return}
- try{const t=await (await fh.getFile()).text();
-  if(t.trim()){const d=JSON.parse(t);
-   if(d.ops&&d.cats&&(fromExisting||(d.savedAt||'')>(S.savedAt||''))){
-    if(confirm('Le fichier de sauvegarde contient '+d.ops.length+' opération(s) (dernière écriture : '+(d.savedAt?new Date(d.savedAt).toLocaleString('fr-FR'):'inconnue')+').\n\nOK = charger les données du fichier\nAnnuler = garder les données actuelles de ce navigateur (le fichier sera écrasé)')){
-     S=mig(d);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}resetF();renderAll()}}}}catch(e){}
- dirty=true;await pushNow(true);if(state==='ok')closeModal()}
-async function pickNew(){try{await useHandle(await showSaveFilePicker({suggestedName:'compta-asso-sauvegarde.json',types:JSONT}),false)}catch(e){}}
-async function pickExisting(){try{const [h]=await showOpenFilePicker({types:JSONT});await useHandle(h,true)}catch(e){}}
-function cloudClick(){if(!FSA||!fh)return openModal();
- if(state==='err'){if(confirm('Écriture impossible sur l\'emplacement choisi (lecteur réseau déconnecté, droits insuffisants ou NAS qui refuse le fichier temporaire).\n\nDétail : '+lastErr+'\n\nOK = télécharger une sauvegarde JSON maintenant\nAnnuler = réessayer l\'écriture'))backup();else pushNow(true);return}
-if(state==='perm')useHandle(fh,false);else pushNow(true)}
-async function cloudInit(){
- setState('none');if(!FSA){$('cloudBtn').hidden=true;return}
- fh=await idbGet('h');
- if(!fh)return openModal();
- if(await perm(false))await useHandle(fh,false);else{setState('perm');openModal()}}
-setInterval(()=>{if(fh&&dirty&&state!=='perm')pushNow(false)},EVERY);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&fh&&dirty&&state!=='perm')pushNow(false)});
-addEventListener('beforeunload',e=>{if(fh&&dirty){e.preventDefault();e.returnValue=''}});
-
 /* ===== Exercices : interface ===== */
 function selectExo(id){selExo=id;resetForm();resetF();renderAll()}
 function openExo(id,tab){selectExo(id);show(tab)}
@@ -452,7 +416,7 @@ function cloturerExo(id){const e=S.exos.find(x=>x.id===id);if(!e||e.closed)retur
  e.closed=true;e.closedAt=new Date().toISOString();e.snap={r:st.r,d:st.d,res:st.res,open:st.open,close:st.close,n:st.n};(e.log=e.log||[]).push({d:e.closedAt,a:'Clôturé'});
  let nx=sortExos().find(x=>x.debut>e.fin);
  if(!nx){const r=rangeAfter(e);if(!overlap(r.debut,r.fin))nx=addExo(r.nom,r.debut,r.fin)}
- save();selectExo(nx?nx.id:curExo().id)}
+ save();if(gState==='ok')archiveExo(e.id,true);selectExo(nx?nx.id:curExo().id)}
 function rouvrirExo(id){const e=S.exos.find(x=>x.id===id);if(!e||!e.closed)return;
  const later=sortExos().filter(x=>x.debut>e.fin&&x.closed).map(x=>x.nom);
  const t=prompt(`Déverrouiller l'exercice ${e.nom} ?\n\nSes écritures redeviendront modifiables et les soldes d'ouverture des exercices suivants seront recalculés.`+(later.length?`\n⚠ Exercice(s) ultérieur(s) déjà clôturé(s) : ${later.join(', ')}.`:'')+`\n\nPour confirmer, tapez le nom de l'exercice : ${e.nom}`);
@@ -467,8 +431,10 @@ function saveExoForm(){const debut=$('xDeb').value,fin=$('xFin').value,nom=$('xN
   if((debut!==e.debut||fin!==e.fin)&&!confirm("Les opérations situées hors des nouvelles dates ne seront plus comptées dans cet exercice. Continuer ?"))return;
   e.nom=nom;e.debut=debut;e.fin=fin}else addExo(nom,debut,fin);
  save();resetExoForm();renderAll()}
-function archiveExo(id){const e=S.exos.find(x=>x.id===id),L=exoOps(e),ev=new Set(L.map(o=>o.ev).filter(Boolean));
- dl('archive-'+e.nom.replace(/[^A-Za-z0-9-]+/g,'_')+'.json','application/json',JSON.stringify({association:S.assoc,siret:S.siret,ape:S.ape,rna:S.rna,exercice:e,stats:exoStats(e),operations:L,evenements:S.events.filter(x=>ev.has(x.id)),typologies:S.cats,creances_dettes:S.eng.filter(x=>x.exo===e.id),clients:S.clients,factures:S.factures,exporte_le:new Date().toISOString()},null,2))}
+async function archiveExo(id,quiet){const e=S.exos.find(x=>x.id===id),L=exoOps(e),ev=new Set(L.map(o=>o.ev).filter(Boolean));
+ const txt=JSON.stringify({association:S.assoc,siret:S.siret,ape:S.ape,rna:S.rna,exercice:e,stats:exoStats(e),operations:L,evenements:S.events.filter(x=>ev.has(x.id)),typologies:S.cats,creances_dettes:S.eng.filter(x=>x.exo===e.id),clients:S.clients,factures:S.factures,livres:S.livres,stock:S.stock,exporte_le:new Date().toISOString()},null,2);
+ if(!CID()||location.protocol==='file:'){if(!quiet)alert("Connectez d'abord Google Drive : les archives sont enregistrées uniquement dans votre Drive (dossier « Archives »).");return}
+ try{await gAuth(!quiet);await gUpload('archive-'+e.nom.replace(/[^A-Za-z0-9-]+/g,'_')+'-'+today()+'.json',new Blob([txt],{type:'application/json'}),'application/json',await gPath(ROOT,'Archives'));toast('📦 Archive enregistrée dans Drive › Archives')}catch(x){if(!quiet)alert("Archive non enregistrée : "+(x.message||x))}}
 function renderExos(){const c=curExo(),x=X(),L=sortExos().reverse();
  $('xTbl').innerHTML='<tr><th>Exercice</th><th>Période</th><th>Statut</th><th class="n">Ouverture</th><th class="n">Recettes</th><th class="n">Dépenses</th><th class="n">Résultat</th><th class="n">Solde fin</th><th class="n">Op.</th><th></th></tr>'+
  L.map(e=>{const st=exoStats(e),warn=e.closed&&e.snap&&Math.abs(e.snap.close-st.close)>0.004?' ⚠':'';
@@ -509,7 +475,7 @@ function renderEv(){const g=n=>n?eur(n):'—';
   return `<tr><td><span class="tag">🏷 ${esc(e.nom)}</span></td><td>${dt}</td><td>${lieu}</td><td class="n">${L.length}</td><td class="n r">${g(r)}</td><td class="n d">${g(d)}</td><td class="n">${eur(r-d)}</td><td><button class="b" onclick="editEv('${e.id}')">✎</button> <button class="b x" onclick="delEv('${e.id}')">✕</button></td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Aucun événement.</td></tr>')}
 
 /* ===== Pièces justificatives (stockage sur l'appareil + Google Drive) ===== */
-let oPj=[],pending=[],gFolderId=localStorage.getItem('gfolderid')||'';const PJ_FOLDER='MBD - Pièces justificatives';
+let oPj=[],pending=[];
 const pjdb=()=>new Promise((res,rej)=>{const r=indexedDB.open('compta_asso_pj',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function pjPut(id,blob){const d=await pjdb();return new Promise((res,rej)=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(blob,id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function pjGet(id){try{const d=await pjdb();return await new Promise(res=>{const q=d.transaction('p').objectStore('p').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
@@ -520,20 +486,25 @@ async function addFiles(inp){for(const f of [...inp.files]){if(f.size>15e6){aler
  inp.value='';renderPj()}
 function renderPj(){$('pjList').innerHTML=[...oPj.map((p,i)=>`<span class="chip">📎 ${esc(p.name)} <a href="#" onclick="openPj(oPj[${i}]);return false">voir</a> <a href="#" onclick="oPj.splice(${i},1);renderPj();return false">✕</a></span>`),...pending.map((p,i)=>`<span class="chip">🆕 ${esc(p.name)} <small class="mut">${Math.round(p.size/1024)} Ko</small> <a href="#" onclick="pending.splice(${i},1);renderPj();return false">✕</a></span>`)].join('')}
 async function openPj(p){let b=await pjGet(p.id);
- if(!b&&p.gid){try{b=await gDownload(p);await pjPut(p.id,b)}catch(e){return alert("Justificatif absent de cet appareil et téléchargement depuis Drive impossible ("+(e.message||e)+").")}}
- if(!b)return alert("Ce justificatif n'est stocké que sur l'appareil où il a été ajouté. Connectez Google Drive sur cet appareil pour le partager.");
+ if(!b&&p.gid){try{await gAuth(true);b=await gDownload(p)}catch(e){return alert("Téléchargement depuis Google Drive impossible ("+(e.message||e)+").")}}
+ if(!b)return alert("Ce justificatif n'a pas encore été envoyé sur Google Drive : il partira à la prochaine synchronisation.");
  const u=URL.createObjectURL(b);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),120000)}
 const openPjOp=(id,i)=>openPj(S.ops.find(o=>o.id===id).pj[i]);
-async function gFolder(){if(gFolderId)return gFolderId;
- const q=encodeURIComponent("name='"+PJ_FOLDER+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"),r=await(await gfetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)')).json();
- gFolderId=(r.files[0]||{}).id||'';
- if(!gFolderId)gFolderId=(await(await gfetch('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:PJ_FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
- localStorage.setItem('gfolderid',gFolderId);return gFolderId}
-async function gUploadPj(p,blob){const folder=await gFolder(),bd='mbdpj',meta=JSON.stringify({name:p.id+'_'+p.name,parents:[folder]});
- const body=new Blob(['--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+meta+'\r\n--'+bd+'\r\nContent-Type: '+(p.type||'application/octet-stream')+'\r\n\r\n',blob,'\r\n--'+bd+'--']);
+const ROOT='Métro, Bulles et Dodo - Comptabilité';let gF={};try{gF=JSON.parse(localStorage.getItem('gfolders')||'{}')}catch(e){}
+async function gDir(name,parent){const k=(parent||'')+'/'+name;if(gF[k])return gF[k];
+ const q=encodeURIComponent("name='"+name+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"+(parent?" and '"+parent+"' in parents":'')),r=await(await gfetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)')).json();
+ let id=(r.files[0]||{}).id;
+ if(!id)id=(await(await gfetch('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})})).json()).id;
+ gF[k]=id;localStorage.setItem('gfolders',JSON.stringify(gF));return id}
+const gPath=async(...n)=>{let p;for(const x of n)p=await gDir(x,p);return p};
+async function gUpload(name,blob,type,folder){const bd='mbdup',meta=JSON.stringify({name,parents:[folder]});
+ const body=new Blob(['--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+meta+'\r\n--'+bd+'\r\nContent-Type: '+(type||'application/octet-stream')+'\r\n\r\n',blob,'\r\n--'+bd+'--']);
  return (await(await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body})).json()).id}
+const pjName=(o,p)=>o.date+'_'+(o.lib||'').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,40)+'_'+p.name;
+async function gUploadPj(o,p,blob){const go=async()=>gUpload(pjName(o,p),blob,p.type,await gPath(ROOT,'Pièces justificatives',o.date.slice(0,4)));
+ try{return await go()}catch(e){if(/404/.test(e.message)){gF={};localStorage.removeItem('gfolders');return await go()}throw e}}
 const gDownload=async p=>(await gfetch('https://www.googleapis.com/drive/v3/files/'+p.gid+'?alt=media')).blob();
-async function gPushPieces(){let n=0;for(const o of S.ops)for(const p of (o.pj||[]))if(!p.gid){const b=await pjGet(p.id);if(!b)continue;try{p.gid=await gUploadPj(p,b);n++}catch(e){console.error(e)}}return n}
+async function gPushPieces(){let n=0;for(const o of S.ops)for(const p of (o.pj||[]))if(!p.gid){const b=await pjGet(p.id);if(!b)continue;try{p.gid=await gUploadPj(o,p,b);await pjDel(p.id);n++}catch(e){console.error(e)}}return n}
 
 /* ===== Factures ===== */
 const facPaid=f=>S.ops.filter(o=>o.fac===f.id).reduce((a,o)=>a+o.montant,0);
@@ -543,25 +514,26 @@ function facSt(f){const r=facRest(f),late=!!f.ech&&f.ech<today();if(r<0.005)retu
 function facAuto(e){const L=[];S.factures.filter(f=>f.date<=e.fin).forEach(f=>{const paid=S.ops.filter(o=>o.fac===f.id&&o.date<=e.fin).reduce((a,o)=>a+o.montant,0),rest=f.montant-paid;
  if(rest>0.004)L.push({type:f.type,lib:(f.num?'Facture '+f.num+' — ':'')+(cliName(f.tiers)||f.lib||''),montant:rest})});return L}
 function bnExtra(){const late=S.factures.filter(f=>facRest(f)>0.004&&f.ech&&f.ech<today()),lv=S.releves.filter(r=>r.valide).sort((a,b)=>b.date.localeCompare(a.date))[0];
- return (late.length?` · <b style="color:#c63a3a">⚠ ${late.length} facture(s) en retard (${eur(late.reduce((a,f)=>a+facRest(f),0))})</b>`:'')+(lv?` · 🏦 dernier rapprochement validé : ${fdate(lv.date)} ✅`:'')}
+ return (late.length?` · <b style="color:#c63a3a">⚠ ${late.length} facture(s) en retard (${eur(late.reduce((a,f)=>a+facRest(f),0))})</b>`:'')+(lv?` · 🏦 dernier rapprochement validé : ${fdate(lv.date)} ✅`:'')+(()=>{const low=S.livres.filter(l=>l.seuil>0&&stockAt(l,today())<=l.seuil);return low.length?` · <b style="color:#c77700">📦 stock bas : ${low.map(l=>esc(l.titre)+' ('+stockAt(l,today())+')').join(', ')}</b>`:''})()}
 function fillFac(sel){const cur=((S.ops.find(x=>x.id===editId)||{}).fac)||'',L=S.factures.filter(f=>facRest(f)>0.004||f.id===cur).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date));
  sel.innerHTML='<option value="">— Aucune —</option>'+L.map(f=>`<option value="${f.id}">${f.type==='C'?'📤':'📥'} ${esc(f.num||f.lib||'facture')} · ${esc(cliName(f.tiers)||'')} · reste ${eur(facRest(f))}</option>`).join('')}
 function facPick(){const f=S.factures.find(x=>x.id===$('oFac').value);if(!f)return;
  $('oSens').value=f.type==='C'?'R':'D';fillCatSelect($('oCat'),$('oSens').value);$('oCli').value=f.tiers||'';if(!$('oLib').value.trim())$('oLib').value='Règlement '+(f.num?'facture '+f.num:(f.lib||''));$('oMt').value=String(facRest(f)).replace('.',',')}
 let facEd=null;
-function resetFac(){facEd=null;$('fcNum').value='';$('fcLib').value='';$('fcMt').value='';$('fcDate').value=today();$('fcEch').value='';$('fcCli').value='';$('fcType').value='C';$('fcFt').textContent='🧾 Nouvelle facture'}
-function saveFac(){const f={id:facEd||uid(),type:$('fcType').value,num:$('fcNum').value.trim(),date:$('fcDate').value,ech:$('fcEch').value,tiers:$('fcCli').value,lib:$('fcLib').value.trim(),montant:Math.abs(num($('fcMt').value))};
+function resetFac(){facEd=null;$('fcNum').value='';$('fcLib').value='';$('fcMt').value='';$('fcDate').value=today();$('fcEch').value='';$('fcCli').value='';$('fcType').value='C';fcL=[{livre:(S.livres[0]||{}).id||'',qte:0}];fcRender();$('fcFt').textContent='🧾 Nouvelle facture'}
+function saveFac(){const f={id:facEd||uid(),type:$('fcType').value,num:$('fcNum').value.trim(),date:$('fcDate').value,ech:$('fcEch').value,tiers:$('fcCli').value,lib:$('fcLib').value.trim(),montant:Math.abs(num($('fcMt').value)),lignes:fcL.filter(l=>l.livre&&l.qte>0).map(l=>({livre:l.livre,qte:Math.round(l.qte)}))};
  if(!f.date||!f.montant||(!f.num&&!f.lib))return alert("La date, le montant et un numéro ou un libellé sont obligatoires.");
  if(f.ech&&f.ech<f.date)return alert("L'échéance précède la date de la facture.");
+ if(f.type==='C')for(const l of f.lignes){const lv=S.livres.find(x=>x.id===l.livre),r=lv?stockAt(lv,f.date,f.id):0;if(lv&&r-l.qte<0&&!confirm('Stock insuffisant pour « '+lv.titre+' » : il reste '+r+' exemplaire(s) à cette date. Enregistrer quand même ?'))return}
  S.factures=facEd?S.factures.map(x=>x.id===facEd?f:x):[...S.factures,f];save();resetFac();renderAll();toast('🧾 Facture enregistrée !')}
-function editFac(id){const f=S.factures.find(x=>x.id===id);facEd=id;$('fcType').value=f.type;$('fcNum').value=f.num;$('fcDate').value=f.date;$('fcEch').value=f.ech||'';$('fcCli').value=f.tiers||'';$('fcLib').value=f.lib;$('fcMt').value=f.montant;$('fcFt').textContent='✏️ Modifier la facture';scrollTo(0,0)}
+function editFac(id){const f=S.factures.find(x=>x.id===id);facEd=id;$('fcType').value=f.type;$('fcNum').value=f.num;$('fcDate').value=f.date;$('fcEch').value=f.ech||'';$('fcCli').value=f.tiers||'';$('fcLib').value=f.lib;$('fcMt').value=f.montant;fcL=(f.lignes||[]).map(l=>({...l}));if(!fcL.length)fcL=[{livre:(S.livres[0]||{}).id||'',qte:0}];fcRender();$('fcFt').textContent='✏️ Modifier la facture';scrollTo(0,0)}
 function delFac(id){if(S.ops.some(o=>o.fac===id))return alert("Des règlements sont rattachés à cette facture : détachez-les d'abord (modification de l'opération).");if(confirm('Supprimer cette facture ?')){tomb(id);S.factures=S.factures.filter(f=>f.id!==id);save();renderAll()}}
 function facPay(id){selectExo(curExo().id);show('saisie');$('oFac').value=id;facPick()}
 function renderFac(){const q=($('ffQ').value||'').toLowerCase(),st=$('ffSt').value,open=S.factures.filter(f=>facRest(f)>0.004),late=open.filter(f=>f.ech&&f.ech<today()),sum=L=>L.reduce((a,f)=>a+facRest(f),0);
  $('fcK').innerHTML=`<div class="card kpi"><small>📤 À encaisser</small><b class="r">${eur(sum(open.filter(f=>f.type==='C')))}</b></div><div class="card kpi"><small>📥 À payer</small><b class="d">${eur(sum(open.filter(f=>f.type==='D')))}</b></div><div class="card kpi"><small>⚠ En retard</small><b class="${late.length?'d':''}">${late.length} · ${eur(sum(late))}</b></div>`;
  const L=S.factures.filter(f=>{const r=facRest(f)>0.004,l=r&&f.ech&&f.ech<today();return(!st||(st==='open'&&r)||(st==='late'&&l)||(st==='paid'&&!r))&&(!q||((f.num||'')+(f.lib||'')+cliName(f.tiers)).toLowerCase().includes(q))}).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date));
- $('fcTbl').innerHTML='<tr><th>N°</th><th>Type</th><th>Tiers</th><th>Libellé</th><th>Date</th><th>Échéance</th><th class="n">Montant</th><th class="n">Réglé</th><th class="n">Reste dû</th><th>Statut</th><th></th></tr>'+
- (L.map(f=>{const [c,t]=facSt(f),r=facRest(f);return `<tr><td>${esc(f.num||'')}</td><td>${f.type==='C'?'📤 Client':'📥 Fournisseur'}</td><td>${esc(cliName(f.tiers))}</td><td>${esc(f.lib||'')}</td><td>${fdate(f.date)}</td><td>${fdate(f.ech)}</td><td class="n">${eur(f.montant)}</td><td class="n">${eur(f.montant-r)}</td><td class="n"><b>${eur(r)}</b></td><td><span class="bd ${c}">${t}</span></td><td>${r>0.004?`<button class="b p" onclick="facPay('${f.id}')">${f.type==='C'?'💶 Encaisser':'💸 Payer'}</button> `:''}<button class="b" onclick="editFac('${f.id}')">✎</button> <button class="b x" onclick="delFac('${f.id}')">✕</button></td></tr>`}).join('')||'<tr><td colspan="11" class="mut">Aucune facture.</td></tr>')}
+ $('fcTbl').innerHTML='<tr><th>N°</th><th>Type</th><th>Tiers</th><th>Libellé</th><th>Livres</th><th>Date</th><th>Échéance</th><th class="n">Montant</th><th class="n">Réglé</th><th class="n">Reste dû</th><th>Statut</th><th></th></tr>'+
+ (L.map(f=>{const [c,t]=facSt(f),r=facRest(f);return `<tr><td>${esc(f.num||'')}</td><td>${f.type==='C'?'📤 Client':'📥 Fournisseur'}</td><td>${esc(cliName(f.tiers))}</td><td>${esc(f.lib||'')}</td><td>${(f.lignes||[]).map(l=>l.qte+' × '+esc(livName(l.livre))).join('<br>')}</td><td>${fdate(f.date)}</td><td>${fdate(f.ech)}</td><td class="n">${eur(f.montant)}</td><td class="n">${eur(f.montant-r)}</td><td class="n"><b>${eur(r)}</b></td><td><span class="bd ${c}">${t}</span></td><td>${r>0.004?`<button class="b p" onclick="facPay('${f.id}')">${f.type==='C'?'💶 Encaisser':'💸 Payer'}</button> `:''}<button class="b" onclick="editFac('${f.id}')">✎</button> <button class="b x" onclick="delFac('${f.id}')">✕</button></td></tr>`}).join('')||'<tr><td colspan="12" class="mut">Aucune facture.</td></tr>')}
 
 /* ===== Rapprochement bancaire ===== */
 let rpCur='',rpUn=[];
@@ -572,7 +544,7 @@ function rpPointe(r){const ids=new Set(S.releves.filter(x=>x.date<=r.date).map(x
 function rpAdd(){const d=$('rDate').value;if(!d||!$('rSolde').value.trim())return alert("Indiquez la date du relevé et le solde de fin de relevé.");
  const r={id:uid(),date:d,solde:num($('rSolde').value),valide:false};S.releves.push(r);rpCur=r.id;rpUn=[];save();$('rSolde').value='';renderRappro()}
 function rpSel(id){rpCur=id;rpUn=[];renderRappro()}
-function rpToggle(id){const r=rpRel(),o=S.ops.find(x=>x.id===id);if(r.valide)return alert("Ce relevé est validé : rouvrez-le pour modifier le pointage.");o.pt=o.pt===r.id?'':r.id;save();renderRappro()}
+function rpToggle(key){const r=rpRel();if(r.valide)return alert("Ce relevé est validé : rouvrez-le pour modifier le pointage.");const os=S.ops.filter(o=>unitKey(o)===key),on=os.every(o=>o.pt===r.id);os.forEach(o=>{o.pt=on?'':r.id});save();renderRappro()}
 function rpValider(){const r=rpRel(),e=Math.round((r.solde-rpPointe(r))*100)/100;if(e!==0&&!confirm("Il reste un écart de "+eur(e)+". Valider quand même ce relevé ?"))return;r.valide=true;save();renderRappro();toast('✅ Relevé validé')}
 function rpRouvrir(){rpRel().valide=false;save();renderRappro()}
 function rpDel(){const r=rpRel();if(!confirm("Supprimer ce relevé ? Les opérations pointées dessus redeviennent « non pointées »."))return;S.ops.forEach(o=>{if(o.pt===r.id)o.pt=''});tomb(r.id);S.releves=S.releves.filter(x=>x.id!==r.id);rpCur='';rpUn=[];save();renderRappro()}
@@ -584,22 +556,106 @@ function parseBankCsv(txt){const L=txt.replace(/^\ufeff/,'').split(/\r?\n/).filt
  const pd=d=>{const m=d.match(/^(\d{2})[\/-](\d{2})[\/-](\d{2,4})$/);return m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2]+'-'+m[1]:(/^\d{4}-\d{2}-\d{2}$/.test(d)?d:'')};
  return rows.slice(hasH?1:0).map(r=>{let m=iM>=0?num(r[iM]):0;if(iDeb>=0||iCre>=0)m=num(r[iCre]||0)-Math.abs(num(r[iDeb]||0));return{date:pd(r[iD]||''),lib:r[iL]||'',montant:Math.round(m*100)/100}}).filter(x=>x.date&&x.montant)}
 function rpCsv(inp){const f=inp.files[0],r=rpRel();if(!f||!r)return;if(r.valide){alert("Relevé validé : rouvrez-le d'abord.");inp.value='';return}
- const rd=new FileReader();rd.onload=()=>{const L=parseBankCsv(rd.result).filter(l=>l.date<=r.date),used=new Set(),cand=S.ops.filter(o=>acct(o)==='B'&&o.date<=r.date&&(!o.pt||o.pt===r.id));let n=0;rpUn=[];
-  L.forEach(l=>{const b=cand.filter(o=>!used.has(o.id)&&Math.abs(signed(o)-l.montant)<0.005).sort((a,c)=>dd(a.date,l.date)-dd(c.date,l.date))[0];if(b&&dd(b.date,l.date)<=10){used.add(b.id);b.pt=r.id;n++}else rpUn.push(l)});
+ const rd=new FileReader();rd.onload=()=>{const L=parseBankCsv(rd.result).filter(l=>l.date<=r.date),used=new Set(),cand=rpUnits(r);let n=0;rpUn=[];
+  L.forEach(l=>{const b=cand.filter(u=>!used.has(u.k)&&Math.abs(u.net-l.montant)<0.005).sort((a,c)=>dd(a.date,l.date)-dd(c.date,l.date))[0];if(b&&dd(b.date,l.date)<=10){used.add(b.k);b.ops.forEach(o=>{o.pt=r.id});n++}else rpUn.push(l)});
   save();renderRappro();alert(n+" ligne(s) du relevé pointée(s) automatiquement"+(rpUn.length?" ; "+rpUn.length+" ligne(s) sans opération correspondante (liste affichée plus bas).":"."))};rd.readAsText(f);inp.value=''}
+const unitKey=o=>o.grp||o.id;
+function rpUnits(r){const m=new Map();S.ops.filter(o=>acct(o)==='B'&&o.date<=r.date&&(!o.pt||o.pt===r.id)).forEach(o=>{const k=unitKey(o);if(!m.has(k))m.set(k,{k,ops:[]});m.get(k).ops.push(o)});
+ return [...m.values()].map(u=>({...u,date:u.ops.map(o=>o.date).sort().pop(),net:Math.round(u.ops.reduce((a,o)=>a+signed(o),0)*100)/100,on:u.ops.every(o=>o.pt===r.id)})).sort((a,b)=>a.date.localeCompare(b.date))}
 function rpSaisir(i){const l=rpUn[i],e=S.exos.find(x=>l.date>=x.debut&&l.date<=x.fin);if(e&&e.id!==X().id)selectExo(e.id);show('saisie');
  $('oDate').value=l.date;$('oSens').value=l.montant>0?'R':'D';fillCatSelect($('oCat'),$('oSens').value);$('oMt').value=String(Math.abs(l.montant)).replace('.',',');$('oLib').value=l.lib;$('oMode').value='Virement';updCompte()}
 function renderRappro(){const list=rpList(),r=rpRel();
  $('rSel').innerHTML=list.length?list.map(x=>`<option value="${x.id}"${r&&x.id===r.id?' selected':''}>Relevé du ${fdate(x.date)} · ${eur(x.solde)}${x.valide?' ✅':''}</option>`).join(''):'<option value="">(aucun relevé)</option>';
  if(!$('rDate').value)$('rDate').value=today();
  if(!r){$('rBody').innerHTML='<div class="card mut">Aucun relevé pour le moment : saisissez ci-dessus la date et le solde de fin de votre dernier relevé bancaire, puis cochez les opérations retrouvées.</div>';return}
- const pt=rpPointe(r),ec=Math.round((r.solde-pt)*100)/100,L=S.ops.filter(o=>acct(o)==='B'&&o.date<=r.date&&(!o.pt||o.pt===r.id)).sort((a,b)=>a.date.localeCompare(b.date)),rest=L.filter(o=>o.pt!==r.id);
- $('rBody').innerHTML=`<div class="kpis"><div class="card kpi"><small>🧾 Solde du relevé</small><b>${eur(r.solde)}</b></div><div class="card kpi"><small>✅ Solde pointé (application)</small><b>${eur(pt)}</b></div><div class="card kpi"><small>⚖️ Écart</small><b class="${ec===0?'r':'d'}">${eur(ec)}</b></div><div class="card kpi"><small>⏳ Non pointées (≤ date du relevé)</small><b>${rest.length} · ${eur(rest.reduce((a,o)=>a+signed(o),0))}</b></div></div>
+ const pt=rpPointe(r),ec=Math.round((r.solde-pt)*100)/100,L=rpUnits(r),rest=L.filter(u=>!u.on);
+ $('rBody').innerHTML=`<div class="kpis"><div class="card kpi"><small>🧾 Solde du relevé</small><b>${eur(r.solde)}</b></div><div class="card kpi"><small>✅ Solde pointé (application)</small><b>${eur(pt)}</b></div><div class="card kpi"><small>⚖️ Écart</small><b class="${ec===0?'r':'d'}">${eur(ec)}</b></div><div class="card kpi"><small>⏳ Non pointées (≤ date du relevé)</small><b>${rest.length} · ${eur(rest.reduce((a,u)=>a+u.net,0))}</b></div></div>
  <div class="card noprint"><div class="row">${r.valide?`<span class="bd ok">✅ Relevé validé</span><button class="b" onclick="rpRouvrir()">🔓 Rouvrir</button>`:`<button class="b p" onclick="rpValider()">✅ Valider ce relevé</button>`}
   <label>📥 Importer le relevé (CSV)<input type="file" accept=".csv,.txt" onchange="rpCsv(this)"></label><button class="b x" onclick="rpDel()">🗑 Supprimer ce relevé</button></div>
   <p class="mut" style="margin-bottom:0">CSV : colonnes date, libellé, montant (ou débit / crédit), séparateur ; ou , — l'application pointe automatiquement les lignes de même montant (date à ±10 jours). ${S.ops.filter(o=>acct(o)==='B'&&o.pt&&o.pt!==r.id).length} opération(s) déjà pointée(s) sur d'autres relevés ne sont pas affichées.</p></div>
  ${rpUn.length?`<div class="card"><h3 style="margin-top:0">⚠ Lignes du relevé sans opération dans l'application</h3><table><tr><th>Date</th><th>Libellé</th><th class="n">Montant</th><th></th></tr>${rpUn.map((l,i)=>`<tr><td>${fdate(l.date)}</td><td>${esc(l.lib)}</td><td class="n ${l.montant>0?'r':'d'}">${eur(l.montant)}</td><td><button class="b" onclick="rpSaisir(${i})">✍️ Saisir</button></td></tr>`).join('')}</table></div>`:''}
- <div class="card tw"><table><tr><th>Pointée</th><th>Date</th><th>Libellé</th><th>Client / tiers</th><th>Règlement</th><th class="n">Montant</th></tr>${L.map(o=>`<tr><td><input type="checkbox" ${o.pt===r.id?'checked':''} ${r.valide?'disabled':''} onchange="rpToggle('${o.id}')"></td><td>${fdate(o.date)}</td><td>${esc(o.lib)}</td><td>${esc(cliName(o.cli))}</td><td>${modeIc(o.mode)} ${o.mode}</td><td class="n ${o.sens==='R'?'r':'d'}">${o.sens==='R'?'+':'−'}${eur(o.montant)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Aucune opération bancaire à pointer à cette date.</td></tr>'}</table></div>`}
+ <div class="card tw"><table><tr><th>Pointée</th><th>Date</th><th>Libellé</th><th>Client / tiers</th><th>Règlement</th><th class="n">Montant</th></tr>${L.map(u=>{const o=u.ops[0],g=!!o.grp,br=u.ops.filter(x=>x.sens==='R').reduce((a,x)=>a+x.montant,0),fr=u.ops.filter(x=>x.sens==='D').reduce((a,x)=>a+x.montant,0),np=(u.ops.find(x=>x.det)||{det:[]}).det.length;
+  return `<tr><td><input type="checkbox" ${u.on?'checked':''} ${r.valide?'disabled':''} onchange="rpToggle('${u.k}')"></td><td>${fdate(u.date)}</td><td>${g?'🏪 SumUp · versement '+esc(o.piece)+` <small class="mut">(${np||''} paiement(s) · ventes ${eur(br)} − frais ${eur(fr)})</small>`:esc(o.lib)}</td><td>${g?'':esc(cliName(o.cli))}</td><td>${g?'💳 CB (regroupé)':modeIc(o.mode)+' '+o.mode}</td><td class="n ${u.net>=0?'r':'d'}">${u.net>=0?'+':'−'}${eur(Math.abs(u.net))}</td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Aucune opération bancaire à pointer à cette date.</td></tr>'}</table></div>`}
+
+/* ===== Stocks de livres ===== */
+const livName=id=>(S.livres.find(l=>l.id===id)||{titre:'(supprimé)'}).titre;
+function stockMoves(){const M=[];
+ S.stock.forEach(m=>M.push({id:m.id,date:m.date,livre:m.livre,q:m.type==='sortie'?-m.qte:m.qte,type:m.type,src:m.type==='ajust'?'Inventaire':'Mouvement manuel',motif:m.motif||'',manual:true}));
+ S.factures.forEach(f=>(f.lignes||[]).forEach(l=>M.push({id:f.id,fac:f.id,date:f.date,livre:l.livre,q:f.type==='C'?-l.qte:l.qte,type:f.type==='C'?'sortie':'entree',src:'Facture '+(f.num||f.lib||''),motif:cliName(f.tiers)})));return M}
+const stockAt=(l,date,exceptFac)=>l.stockInit+stockMoves().filter(m=>m.livre===l.id&&(!date||m.date<=date)&&m.fac!==exceptFac).reduce((a,m)=>a+m.q,0);
+function stockStats(l,e){const M=stockMoves().filter(m=>m.livre===l.id),sm=L=>L.reduce((a,m)=>a+m.q,0),W=M.filter(m=>m.date>=e.debut&&m.date<=e.fin),open=l.stockInit+sm(M.filter(m=>m.date<e.debut)),
+ ent=sm(W.filter(m=>m.q>0&&m.type!=='ajust')),sor=-sm(W.filter(m=>m.q<0&&m.type!=='ajust')),aj=sm(W.filter(m=>m.type==='ajust'));return{open,ent,sor,aj,close:open+ent-sor+aj}}
+let lvEd=null,fcL=[];
+function resetLivre(){lvEd=null;['lvTitre','lvPrix','lvInit','lvSeuil'].forEach(i=>$(i).value='');$('lvFt').textContent='📚 Titre de livre'}
+function saveLivre(){const t=$('lvTitre').value.trim();if(!t)return alert("Le titre est obligatoire.");
+ const o={id:lvEd||uid(),titre:t,prix:Math.abs(num($('lvPrix').value)),stockInit:Math.round(num($('lvInit').value)),seuil:Math.max(0,Math.round(num($('lvSeuil').value)))};
+ S.livres=lvEd?S.livres.map(x=>x.id===lvEd?o:x):[...S.livres,o];save();resetLivre();renderAll();toast('📚 Titre enregistré !')}
+function editLivre(id){const l=S.livres.find(x=>x.id===id);lvEd=id;$('lvTitre').value=l.titre;$('lvPrix').value=l.prix||'';$('lvInit').value=l.stockInit;$('lvSeuil').value=l.seuil||'';$('lvFt').textContent='✏️ Modifier le titre';scrollTo(0,0)}
+function delLivre(id){if(S.stock.some(m=>m.livre===id)||S.factures.some(f=>(f.lignes||[]).some(l=>l.livre===id)))return alert("Ce titre est utilisé par des mouvements ou des factures : il ne peut pas être supprimé.");
+ if(S.livres.length<2)return alert("Gardez au moins un titre.");if(confirm('Supprimer ce titre ?')){tomb(id);S.livres=S.livres.filter(l=>l.id!==id);save();renderAll()}}
+function saveMv(){const d=$('mvDate').value,lv=S.livres.find(l=>l.id===$('mvLivre').value),t=$('mvType').value,q=Math.round(num($('mvQte').value));
+ if(!d||!lv||!(q>=0)||$('mvQte').value==='')return alert("Date, titre et quantité sont obligatoires.");
+ let m={id:uid(),date:d,livre:lv.id,type:t,qte:q,motif:$('mvMotif').value.trim()};
+ if(t==='inv'){const cur=stockAt(lv,d);m.type='ajust';m.qte=q-cur;if(!m.qte)return alert("Le stock constaté est déjà égal au stock de l'outil à cette date.");m.motif=m.motif||('Inventaire : '+q+' constaté(s), '+cur+' attendu(s)')}
+ else{if(!q)return alert("La quantité doit être supérieure à zéro.");if(t==='sortie'&&stockAt(lv,d)-q<0&&!confirm("Stock insuffisant : il reste "+stockAt(lv,d)+" exemplaire(s). Enregistrer quand même ?"))return}
+ S.stock.push(m);save();$('mvQte').value='';$('mvMotif').value='';renderAll();toast('📦 Mouvement enregistré !')}
+function delMv(id){if(confirm('Supprimer ce mouvement ?')){tomb(id);S.stock=S.stock.filter(m=>m.id!==id);save();renderAll()}}
+function renderStock(){const t=today(),cur=l=>stockAt(l,t),low=S.livres.filter(l=>l.seuil>0&&cur(l)<=l.seuil);
+ $('stK').innerHTML=`<div class="card kpi"><small>📚 Titres suivis</small><b>${S.livres.length}</b></div><div class="card kpi"><small>📦 Livres en stock</small><b>${S.livres.reduce((a,l)=>a+cur(l),0)}</b></div><div class="card kpi"><small>⚠ Stock bas</small><b class="${low.length?'d':''}">${low.length}</b></div>`;
+ $('stkTbl').innerHTML='<tr><th>Titre</th><th class="n">Prix</th><th class="n">Stock initial</th><th class="n">Entrées</th><th class="n">Sorties</th><th class="n">Stock actuel</th><th>Alerte</th><th></th></tr>'+S.livres.map(l=>{const M=stockMoves().filter(m=>m.livre===l.id&&m.date<=t),e=M.filter(m=>m.q>0).reduce((a,m)=>a+m.q,0),so=-M.filter(m=>m.q<0).reduce((a,m)=>a+m.q,0),c=cur(l),bas=l.seuil>0&&c<=l.seuil;
+  return `<tr><td><b>${esc(l.titre)}</b></td><td class="n">${l.prix?eur(l.prix):'—'}</td><td class="n">${l.stockInit}</td><td class="n r">${e}</td><td class="n d">${so}</td><td class="n"><b>${c}</b></td><td>${bas?'<span class="bd late">⚠ stock bas (≤ '+l.seuil+')</span>':(l.seuil?'<span class="bd ok">OK</span>':'<span class="mut">—</span>')}</td><td><button class="b" onclick="editLivre('${l.id}')">✎</button> <button class="b x" onclick="delLivre('${l.id}')">✕</button></td></tr>`}).join('');
+ const sel=$('mvLivre'),v=sel.value;sel.innerHTML=S.livres.map(l=>`<option value="${l.id}">${esc(l.titre)}</option>`).join('');if(v)sel.value=v;if(!$('mvDate').value)$('mvDate').value=today();
+ const L=stockMoves().sort((a,b)=>b.date.localeCompare(a.date));
+ $('mvTbl').innerHTML='<tr><th>Date</th><th>Titre</th><th>Mouvement</th><th class="n">Quantité</th><th>Origine</th><th>Détail</th><th></th></tr>'+(L.map(m=>`<tr><td>${fdate(m.date)}</td><td>${esc(livName(m.livre))}</td><td>${m.type==='ajust'?'🧮 Inventaire':m.q>0?'📥 Entrée':'📤 Sortie'}</td><td class="n ${m.q>0?'r':'d'}">${m.q>0?'+':''}${m.q}</td><td>${esc(m.src)}</td><td>${esc(m.motif)}</td><td>${m.manual?`<button class="b x" onclick="delMv('${m.id}')">✕</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Aucun mouvement.</td></tr>')}
+function fcRender(){const el=$('fcLignes');if(!el)return;const opts=S.livres.map(l=>`<option value="${l.id}">${esc(l.titre)}</option>`).join('');
+ el.innerHTML=fcL.map((l,i)=>`<div class="row" style="margin:4px 0"><select onchange="fcL[${i}].livre=this.value">${opts}</select><input type="number" min="0" step="1" value="${l.qte||''}" placeholder="Nombre de livres" style="width:150px" oninput="fcL[${i}].qte=+this.value"><button class="b" onclick="fcL.splice(${i},1);fcRender()">✕</button></div>`).join('')+`<button class="b" onclick="fcL.push({livre:(S.livres[0]||{}).id||'',qte:0});fcRender()">➕ Ajouter une ligne de livres</button>`;
+ [...el.querySelectorAll('select')].forEach((x,i)=>{x.value=fcL[i].livre})}
+
+/* ===== Import SumUp ===== */
+let sumD=null,sumO={catR:'',catF:'',cli:'cli_particulier',ev:''};
+const sNum=v=>{let t=String(v??'').replace(/[\s\u00a0]/g,'');if(t.includes(',')&&t.includes('.'))t=t.replace(/\./g,'');return parseFloat(t.replace(',','.'))||0};
+const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const addDay=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const toIso=ts=>{const t=String(ts||'').trim(),a=t.match(/^(\d{4})-(\d{2})-(\d{2})/),b=t.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})/);return a?a[1]+'-'+a[2]+'-'+a[3]:b?b[3]+'-'+b[2]+'-'+b[1]:''};
+function csvParse(t,sep){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];
+ if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+ else if(ch==='"')q=true;else if(ch===sep){r.push(c);c=''}
+ else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';if(r.some(x=>x!==''))R.push(r);r=[]}else c+=ch}
+ r.push(c);if(r.some(x=>x!==''))R.push(r);return R}
+function parseSumup(txt){txt=txt.replace(/^\ufeff/,'');const first=txt.split(/\r?\n/)[0],sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':',',R=csvParse(txt,sep);if(R.length<2)return null;
+ const h=R[0].map(nrm),ix=re=>h.findIndex(x=>re.test(x)),iT=ix(/horodatage|^date|timestamp/),iS=ix(/^statut|^status/),iM=ix(/^montant$|^amount$/),iF=ix(/frais|fee/),iP=ix(/versement|payout/),iD=ix(/^direction/),iY=ix(/^type/);
+ if(iT<0||iS<0||iM<0||iP<0)return null;
+ const G=new Map(),pend={n:0,brut:0};let ign=0,n=0,d0='9999',d1='0000';
+ R.slice(1).forEach(r=>{if(r.length<=iM)return;if(!/reussi|success|paid|complet|approuv/.test(nrm(r[iS]))){ign++;return}
+  const neg=/debit/.test(nrm(iD>=0?r[iD]:''))||/rembours|refund/.test(nrm(iY>=0?r[iY]:'')),m=(neg?-1:1)*sNum(r[iM]),f=iF>=0?Math.abs(sNum(r[iF])):0,ts=String(r[iT]||'').trim(),d=toIso(ts),ref=String(r[iP]||'').trim();
+  if(!d)return;n++;if(d<d0)d0=d;if(d>d1)d1=d;
+  if(!ref){pend.n++;pend.brut+=m;return}
+  if(!G.has(ref))G.set(ref,{ref,n:0,brut:0,frais:0,tx:[],last:''});const p=G.get(ref);p.n++;p.brut+=m;p.frais+=f;p.tx.push([ts,m,f]);if(d>p.last)p.last=d});
+ const rd=x=>Math.round(x*100)/100,P=[...G.values()].map(p=>{const m=p.ref.match(/PAYOUT\s*(\d{2})(\d{2})(\d{2})/i);
+  return{ref:p.ref,date:m?'20'+m[3]+'-'+m[2]+'-'+m[1]:addDay(p.last,1),est:!m,n:p.n,brut:rd(p.brut),frais:rd(p.frais),net:rd(p.brut-p.frais),tx:p.tx,deja:S.ops.some(o=>o.grp==='sumup:'+p.ref),sel:true}}).sort((a,b)=>a.date.localeCompare(b.date));
+ return{payouts:P,pend:{n:pend.n,brut:rd(pend.brut)},ign,n,d0,d1}}
+function sumCsv(inp){const f=inp.files[0];if(!f)return;const rd=new FileReader();
+ rd.onload=()=>{const r=parseSumup(rd.result);inp.value='';if(!r||!r.payouts.length&&!r.pend.n)return alert("Format non reconnu : ce fichier ne ressemble pas à un rapport de transactions SumUp (colonnes attendues : Horodatage, Statut, Montant, Montant des frais, Réf. versement).");
+  sumO.catR=(S.cats.find(c=>c.sens==='R'&&/vente/i.test(c.nom))||S.cats.find(c=>c.sens==='R')||{}).id||'';sumO.catF=(S.cats.find(c=>c.sens==='D'&&/bancaire/i.test(c.nom))||S.cats.find(c=>c.sens==='D')||{}).id||'';sumD=r;renderSum()};rd.readAsText(f)}
+function renderSum(){const el=$('sumBody');if(!el)return;if(!sumD){el.innerHTML='';return}
+ const P=sumD.payouts,nOk=P.filter(p=>p.sel&&!p.deja).length,opt=(L,v)=>L.map(c=>`<option value="${c.id}"${c.id===v?' selected':''}>${esc(c.nom||c.titre)}</option>`).join('');
+ el.innerHTML=`<div class="card"><h3 style="margin-top:0">🏪 Versements SumUp détectés</h3><p class="mut">${sumD.n} paiement(s) réussi(s) du ${fdate(sumD.d0)} au ${fdate(sumD.d1)}${sumD.ign?' · '+sumD.ign+' paiement(s) non abouti(s) ignoré(s)':''}${sumD.pend.n?' · '+sumD.pend.n+' paiement(s) ('+eur(sumD.pend.brut)+') pas encore versé(s), non importé(s)':''}</p>
+ <div class="row"><label>Typologie des ventes<select onchange="sumO.catR=this.value">${opt(S.cats.filter(c=>c.sens==='R'),sumO.catR)}</select></label><label>Typologie des frais<select onchange="sumO.catF=this.value">${opt(S.cats.filter(c=>c.sens==='D'),sumO.catF)}</select></label>
+  <label>Client<select onchange="sumO.cli=this.value"><option value="">— Aucun —</option>${opt(S.clients,sumO.cli)}</select></label><label>Événement (facultatif)<select onchange="sumO.ev=this.value"><option value="">— Aucun —</option>${S.events.map(e=>`<option value="${e.id}"${e.id===sumO.ev?' selected':''}>${esc(e.nom)}</option>`).join('')}</select></label></div>
+ <div class="tw"><table><tr><th></th><th>Date du versement</th><th>Référence</th><th class="n">Paiements</th><th class="n">Ventes</th><th class="n">Frais</th><th class="n">Reçu en banque</th><th></th></tr>${P.map((p,i)=>`<tr><td><input type="checkbox" ${p.sel&&!p.deja?'checked':''} ${p.deja?'disabled':''} onchange="sumD.payouts[${i}].sel=this.checked;renderSum()"></td><td><input type="date" value="${p.date}" onchange="sumD.payouts[${i}].date=this.value"> ${p.est?'<span class="bd warn">date estimée</span>':''}</td><td>${esc(p.ref)}</td><td class="n">${p.n}</td><td class="n">${eur(p.brut)}</td><td class="n d">${eur(p.frais)}</td><td class="n"><b>${eur(p.net)}</b></td><td>${p.deja?'✅ déjà importé':'🆕'}</td></tr>`).join('')}</table></div>
+ <div class="row" style="margin-top:12px"><button class="b p" onclick="sumImport()">⬇ Importer les versements cochés (${nOk})</button><button class="b" onclick="sumD=null;renderSum()">Annuler</button></div>
+ <p class="mut" style="margin-bottom:0">Chaque versement crée une recette (ventes) et une dépense (frais) à la date du versement, réglées en CB sur le compte bancaire. Les dates « estimées » sont à corriger d'après votre relevé de banque.</p></div>`}
+function sumImport(){const P=sumD.payouts.filter(p=>p.sel&&!p.deja&&p.date);if(!P.length)return alert("Aucun versement à importer.");
+ const years=[...new Set(P.filter(p=>!S.exos.some(e=>p.date>=e.debut&&p.date<=e.fin)).map(p=>p.date.slice(0,4)))].sort();
+ if(years.length&&!confirm("Les exercices "+years.join(', ')+" n'existent pas encore : ils seront créés (du 1er janvier au 31 décembre). Continuer ?"))return;
+ years.forEach(y=>{if(!overlap(y+'-01-01',y+'-12-31'))addExo(y,y+'-01-01',y+'-12-31')});
+ let n=0,lk=0,vt=0,fr=0;
+ P.forEach(p=>{if(lockedAt(p.date)){lk++;return}const base={date:p.date,ev:sumO.ev,grp:'sumup:'+p.ref,piece:p.ref,src:'sumup'};
+  S.ops.push({...base,id:uid(),sens:p.brut>=0?'R':'D',cat:sumO.catR,cli:sumO.cli,lib:'SumUp — '+p.n+' paiement(s) · versement du '+fdate(p.date),montant:Math.abs(p.brut),mode:'CB',det:p.tx});
+  if(p.frais>0.004)S.ops.push({...base,id:uid(),sens:'D',cat:sumO.catF,cli:'',lib:'SumUp — frais de service ('+p.n+' paiement(s))',montant:p.frais,mode:'Prélèvement'});
+  n++;vt+=p.brut;fr+=p.frais});
+ save();sumD=null;renderAll();toast('🏪 '+n+' versement(s) SumUp importé(s)');
+ alert(n+" versement(s) importé(s) : "+eur(vt)+" de ventes, "+eur(fr)+" de frais, soit "+eur(vt-fr)+" reçus en banque."+(lk?"\n"+lk+" versement(s) ignoré(s) car leur exercice est clôturé.":"")+"\n\nRendez-vous dans le rapprochement pour pointer ces versements avec votre relevé de banque.")}
 
 /* ===== Visuel des comptes ===== */
 function renderCharts(){const ops=exOps(),M=Array.from({length:12},()=>({r:0,d:0})),y0=+XD().slice(0,4),m0=+XD().slice(5,7)-1;
@@ -611,10 +667,11 @@ function renderCharts(){const ops=exOps(),M=Array.from({length:12},()=>({r:0,d:0
  (cs.length?`<b>Principales typologies</b>`+cs.map(c=>`<div style="display:flex;align-items:center;gap:8px;margin-top:5px;font-size:13px"><span style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${catIc(c.n)} ${esc(c.n)}</span><i style="height:10px;border-radius:5px;background:var(${c.s==='R'?'--ok':'--ko'});width:${c.v/cm*45}%"></i><span class="mut">${eur(c.v)}</span></div>`).join(''):'')}
 
 /* ===== Synchronisation Google Drive ===== */
-const GSCOPE='https://www.googleapis.com/auth/drive.file',GFILE='compta-asso-metro-bulles-dodo.json',COLL=['ops','cats','eng','bureau','decisions','adherents','events','exos','clients','factures','releves'];
+const GSCOPE='https://www.googleapis.com/auth/drive.file',GFILE='compta-asso-metro-bulles-dodo.json',COLL=['ops','cats','eng','bureau','decisions','adherents','events','exos','clients','factures','releves','livres','stock'];
 const CID=()=>(localStorage.getItem('gcid')||GOOGLE_CLIENT_ID).trim();
+let gdirty=false,gT;const EVERY=5*60*1000;
 let gState='off',gErr='',gLast='',gId=localStorage.getItem('gfileid')||'',gTok=null,gExp=0,gBusy=false;
-function gSet(st){gState=st;const b=$('gBtn');b.textContent={off:'☁ Connecter Google Drive',sync:'☁ Synchronisation…',ok:'☁ Drive synchronisé à '+gLast,perm:'☁ Reconnecter Drive',err:'⚠ Drive : réessayer'}[st];b.classList.toggle('p',st!=='ok'&&st!=='sync')}
+function gSet(st){gState=st;const b=$('gBtn');b.textContent={off:'☁ Connecter Google Drive',sync:'☁ Synchronisation…',ok:'☁ Drive synchronisé à '+gLast,perm:'☁ Reconnecter Drive',err:'⚠ Drive : réessayer'}[st];b.classList.toggle('p',st!=='ok'&&st!=='sync');gWarnRender()}
 const loadGIS=()=>new Promise((res,rej)=>{if(window.google&&google.accounts)return res();const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.onload=res;x.onerror=()=>rej(new Error('Hors ligne'));document.head.appendChild(x)});
 async function gAuth(interactive){if(gTok&&Date.now()<gExp-60000)return gTok;await loadGIS();
  return new Promise((res,rej)=>{google.accounts.oauth2.initTokenClient({client_id:CID(),scope:GSCOPE,
@@ -627,7 +684,7 @@ async function gFind(){if(gId)return gId;const q=encodeURIComponent("name='"+GFI
 async function gRead(){const id=await gFind();return id?await(await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json():null}
 async function gWrite(o){const id=await gFind(),body=JSON.stringify(o);
  if(id)return gfetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
- const bd='mbd_boundary',mp='--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify({name:GFILE,mimeType:'application/json'})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
+ const bd='mbd_boundary',mp='--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify({name:GFILE,mimeType:'application/json',parents:[await gDir(ROOT)]})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
  const r=await(await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})).json();
  gId=r.id;localStorage.setItem('gfileid',gId)}
 function merge(a,b){const nw=(b.savedAt||'')>(a.savedAt||'')?b:a,old=nw===a?b:a,del=[...new Set([...(a.del||[]),...(b.del||[])])],ds=new Set(del),out={...old,...nw,del};
@@ -642,12 +699,25 @@ async function gSync(interactive){
   try{r=await gRead()}catch(e){if(/404/.test(e.message)){gId='';localStorage.removeItem('gfileid');r=await gRead()}else throw e}
   const valid=r&&r.ops&&r.cats;
   if(valid)S=(!S.savedAt&&!S.ops.length)?mig(r):mig(merge(mig(S),mig(r)));
-  const up=await gPushPieces();
+  const up=await gPushPieces();if(up){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   if(!valid||up||sig(S)!==sig(r)){S.savedAt=new Date().toISOString();await gWrite(S)}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   gdirty=false;gLast=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});gSet('ok');renderAll()}
  catch(e){console.error(e);gErr=e.message||String(e);gSet(/^Drive|Hors|fetch|Network/i.test(gErr)?'err':'perm')}
  gBusy=false}
+function gSoon(){clearTimeout(gT);gT=setTimeout(()=>{if(gState==='ok'||gState==='err')gSync(false)},3500)}
+function gWarnRender(){const w=$('gWarn');if(!w)return;let m='',btn=false;
+ if(!CID())m='⚠ Aucun Client ID Google : vos données ne sont enregistrées que dans ce navigateur. Renseignez-le dans Personnalisation.';
+ else if(location.protocol==='file:')m="⚠ Google Drive est indisponible depuis un fichier local : ouvrez l'outil à son adresse en ligne (https).";
+ else if(gState==='off'){m="⚠ Google Drive n'est pas connecté : vos données ne sont enregistrées que dans ce navigateur.";btn=true}
+ else if(gState==='perm'){m="⚠ Google Drive demande une reconnexion : vos dernières modifications ne sont pas encore sauvegardées.";btn=true}
+ else if(gState==='err'){m='⚠ Synchronisation Drive impossible ('+esc(gErr)+') : vos modifications sont en attente.';btn=true}
+ else if(gdirty&&gState!=='sync')m='⏳ Modifications en attente de synchronisation…';
+ w.innerHTML=m?m+(btn?' <button class="b p" onclick="gClick()">☁ Connecter Google Drive</button>':''):''}
+function clearCache(){if(gdirty&&!confirm("Des modifications ne sont pas encore envoyées sur Drive : elles seraient perdues. Continuer ?"))return;
+ if(!confirm("Vider la copie de travail de cet appareil ? Les données seront rechargées depuis Google Drive."))return;
+ localStorage.removeItem(KEY);try{indexedDB.deleteDatabase('compta_asso_pj')}catch(e){}location.reload()}
+addEventListener('beforeunload',e=>{if(gdirty){e.preventDefault();e.returnValue=''}});
 function gClick(){if(gState==='err'&&gErr&&!confirm('Dernière erreur : '+gErr+'\n\nRéessayer ?'))return;gSync(true)}
 function gSaveCid(){localStorage.setItem('gcid',$('gCid').value.trim());gSet('off');alert("Client ID enregistré. Cliquez sur « Connecter Google Drive » en haut de la page.")}
 function gInit(){gSet('off');if(CID()&&location.protocol!=='file:'&&localStorage.getItem('gwas'))gSync(false)}
@@ -655,7 +725,7 @@ setInterval(()=>{if(!document.hidden&&gState==='ok')gSync(false)},EVERY);
 document.addEventListener('visibilitychange',()=>{if(gState==='ok')gSync(false)});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-buildAsso();resetFac();resetForm();show('dash');cloudInit();gInit();
+buildAsso();resetFac();resetForm();show('dash');gInit();
 </script>
 </body>
 </html>
