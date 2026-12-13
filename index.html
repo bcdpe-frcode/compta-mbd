@@ -51,6 +51,7 @@ table.full{width:100%;table-layout:auto}table.full th,table.full td{padding:6px 
 table.full th.nw,table.full td.nw{white-space:nowrap}table.full th.act,table.full td.act{white-space:nowrap;width:1%}table.full tr.sel td{background:rgba(47,95,208,.10)}
 .card.fullc{padding:6px 8px;overflow-x:auto}
 dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);padding:18px;width:min(420px,92vw)}dialog::backdrop{background:#0006}
+.icogrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}.icogrid button{font-size:22px;padding:6px 0;border:1px solid var(--bd);background:var(--card);border-radius:8px;cursor:pointer}.icogrid button:hover{background:var(--bg);transform:scale(1.12)}
 body.nav-off nav#nav{display:none}
 body.nav-mini nav#nav{width:66px;flex-basis:66px;padding:14px 6px}body.nav-mini nav#nav .lb{display:none}body.nav-mini nav#nav button{justify-content:center;padding:10px 0}
 nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);font-weight:400;padding:2px 8px 8px}body.nav-mini nav#nav button.navmini{justify-content:center}
@@ -72,18 +73,7 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
  <div id="banner"></div>
  <div class="kpis" id="kpis"></div>
  <div class="card" id="charts"></div>
- <div class="card noprint"><div class="row">
-  <label>Du<input type="date" id="fFrom"></label><label>Au<input type="date" id="fTo"></label>
-  <label>Sens<select id="fSens"><option value="">Tous</option><option value="R">Recettes</option><option value="D">Dépenses</option></select></label>
-  <label>Typologie<select id="fCat"></select></label>
-  <label>🏷 Événement<select id="fEv"></select></label>
-  <label>Compte<select id="fCompte"><option value="">Tous</option><option value="C">💶 Caisse</option><option value="B">🏦 Banque</option></select></label>
-  <label>👤 Client<select id="fCli"></select></label>
-  <label>📎 Justificatif<select id="fPj"><option value="">Tous</option><option value="sans">Sans pièce jointe</option><option value="avec">Avec pièce jointe</option></select></label>
-  <label>Recherche<input id="fQ" placeholder="libellé, pièce…"></label>
-  <button class="b" onclick="resetF()">Réinitialiser</button></div></div>
- <div class="card fullc"><table id="opsTbl"></table></div>
-</section>
+ </section>
 
 <section class="tab" id="t-saisie">
  <div class="card"><div id="saisieInfo" style="margin-bottom:8px"></div><h3 id="formTitle" style="margin-top:0">✍️ Nouvelle opération</h3>
@@ -147,7 +137,8 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
 
 <section class="tab" id="t-perso">
  <div class="card"><h3 style="margin-top:0">🏷️ Typologies personnalisables</h3>
-  <div class="row"><label>Nom<input id="cName"></label>
+  <div class="row"><label>Nom<input id="cName" oninput="if(!cIco)$('cIcoBtn').textContent=autoIc(this.value)"></label>
+  <label>Icône<button class="b" id="cIcoBtn" type="button" onclick="icoOpen('new')" title="Choisir une icône" style="font-size:22px;min-width:56px;padding:3px 10px">✨</button></label>
   <label>Type<select id="cSens"><option value="R">Produit (recette)</option><option value="D">Charge (dépense)</option></select></label>
   <button class="b p" onclick="addCat()">Ajouter</button></div></div>
  <div class="card tw"><table id="catTbl"></table></div>
@@ -229,6 +220,8 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
 
 
 </main></div></div>
+<dialog id="icoDlg"><h3 style="margin-top:0">🎨 Choisir une icône</h3><div class="icogrid" id="icoGrid"></div>
+ <div class="row"><label>Ou collez un emoji<input id="icoCustom" maxlength="8" style="width:110px" placeholder="😀"></label><button class="b p" onclick="icoCustomOk()">Utiliser</button><button class="b" onclick="icoPick('')">↺ Automatique</button><button class="b" onclick="$('icoDlg').close()">Fermer</button></div></dialog>
 <dialog id="cliDlg"><h3 style="margin-top:0">🤝 Nouveau client / tiers</h3>
  <div class="row" style="flex-direction:column;align-items:stretch"><label>Nom<input id="qcNom"></label><label>Type<select id="qcType"><option>Récurrent</option><option>Générique</option></select></label><label>Email<input id="qcMail"></label><label>Téléphone<input id="qcTel"></label></div>
  <div class="row" style="margin-top:14px"><button class="b p" onclick="quickCliSave()">Créer et sélectionner</button><button class="b" onclick="$('cliDlg').close()">Annuler</button></div></dialog>
@@ -306,23 +299,19 @@ function editOp(id){const o=S.ops.find(x=>x.id===id),lk=lockedAt(o.date);if(lk)r
 function delOp(id){const od=S.ops.find(o=>o.id===id),lk=od&&lockedAt(od.date);if(lk)return alert("L'exercice "+lk.nom+" est clôturé 🔒. Déverrouillez-le pour supprimer.");if(confirm('Supprimer cette opération ?')){(od.pj||[]).forEach(p=>pjDel(p.id));tomb(id);S.ops=S.ops.filter(o=>o.id!==id);save();renderAll()}}
 
 /* Tableau de bord */
-function resetF(){$('fFrom').value=XD();$('fTo').value=XF();$('fSens').value='';$('fCat').value='';$('fEv').value='';$('fCompte').value='';$('fCli').value='';$('fPj').value='';$('fQ').value='';renderDash()}
-['fFrom','fTo','fSens','fCat','fEv','fCompte','fCli','fPj','fQ'].forEach(i=>$(i).addEventListener('input',()=>renderDash()));
+function resetF(){renderDash()}
 function renderDash(){renderCharts();
  {const h=new Date().getHours(),hi=h>=5&&h<18?'☀️ Bonjour':'🌆 Bonsoir';
-  $('banner').innerHTML=`<div class="bn"><div><b>${hi} !</b> ${esc(S.assoc)} · exercice ${esc(X().nom)}<br><small>${exoOps(X()).length} opération(s) sur cet exercice${bnExtra()}</small></div><button class="b p" onclick="show('saisie')">✍️ Nouvelle opération</button></div>`}
+  $('banner').innerHTML=`<div class="bn"><div><b>${hi} !</b> ${esc(S.assoc)} · exercice ${esc(X().nom)}<br><small>${exoOps(X()).length} opération(s) sur cet exercice${bnExtra()}</small></div><span class="row"><button class="b p" onclick="show('saisie')">✍️ Nouvelle opération</button><button class="b" onclick="show('saisies')">📒 Voir le suivi des saisies</button></span></div>`}
  const tC=closeAcc('C',X()),tB=closeAcc('B',X()),tot=tC+tB;
- const q=$('fQ').value.toLowerCase(),f=$('fFrom').value,t=$('fTo').value,s=$('fSens').value,c=$('fCat').value,ev=$('fEv').value,cp=$('fCompte').value,cl=$('fCli').value,pj=$('fPj').value;
- const L=S.ops.filter(o=>(!f||o.date>=f)&&(!t||o.date<=t)&&(!s||o.sens===s)&&(!c||o.cat===c)&&(!ev||o.ev===ev)&&(!cp||acct(o)===cp)&&(!cl||o.cli===cl)&&(!pj||(pj==='sans')!==!!(o.pj&&o.pj.length))&&(!q||(o.lib+o.piece+evName(o.ev)+cliName(o.cli)).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
- const R=L.filter(o=>o.sens==='R').reduce((a,o)=>a+o.montant,0),D=L.filter(o=>o.sens==='D').reduce((a,o)=>a+o.montant,0);
- $('kpis').innerHTML=`<div class="card kpi"><small>💰 ${X().closed?"Solde de clôture":X().id===curExo().id?"Solde actuel":"Solde fin d'exercice"}</small><b class="${tot<0?'d':''}">${eur(tot)}</b></div><div class="card kpi"><small>💶 Caisse (espèces)</small><b class="${tC<0?'d':''}">${eur(tC)}</b></div><div class="card kpi"><small>🏦 Banque</small><b class="${tB<0?'d':''}">${eur(tB)}</b></div><div class="card kpi"><small>📈 Recettes (filtre)</small><b class="r">${eur(R)}</b></div><div class="card kpi"><small>📉 Dépenses (filtre)</small><b class="d">${eur(D)}</b></div><div class="card kpi"><small>⚖️ Résultat (filtre)</small><b>${eur(R-D)}</b></div>`;
- $('opsTbl').innerHTML=opsHtml(L);
+ const E=exoOps(X()),R=E.filter(o=>o.sens==='R').reduce((a,o)=>a+o.montant,0),D=E.filter(o=>o.sens==='D').reduce((a,o)=>a+o.montant,0);
+ $('kpis').innerHTML=`<div class="card kpi"><small>💰 ${X().closed?"Solde de clôture":X().id===curExo().id?"Solde actuel":"Solde fin d'exercice"}</small><b class="${tot<0?'d':''}">${eur(tot)}</b></div><div class="card kpi"><small>💶 Caisse (espèces)</small><b class="${tC<0?'d':''}">${eur(tC)}</b></div><div class="card kpi"><small>🏦 Banque</small><b class="${tB<0?'d':''}">${eur(tB)}</b></div><div class="card kpi"><small>📈 Recettes de l'exercice</small><b class="r">${eur(R)}</b></div><div class="card kpi"><small>📉 Dépenses de l'exercice</small><b class="d">${eur(D)}</b></div><div class="card kpi"><small>⚖️ Résultat de l'exercice</small><b>${eur(R-D)}</b></div>`;
 }
 
 /* Typologies */
-function addCat(){const n=$('cName').value.trim();if(!n)return;S.cats.push({id:uid(),nom:n,sens:$('cSens').value});$('cName').value='';save();renderAll()}
+function addCat(){const n=$('cName').value.trim();if(!n)return;S.cats.push({id:uid(),nom:n,sens:$('cSens').value,ico:cIco});$('cName').value='';cIco='';$('cIcoBtn').textContent='✨';save();renderAll();toast('🏷️ Typologie ajoutée !')}
 function delCat(id){if(S.ops.some(o=>o.cat===id))return alert('Typologie utilisée par des opérations : réaffectez-les d\'abord.');tomb(id);S.cats=S.cats.filter(c=>c.id!==id);save();renderAll()}
-function renderCats(){$('catTbl').innerHTML='<tr><th>Typologie</th><th>Type</th><th class="n">Opérations</th><th></th></tr>'+S.cats.map(c=>`<tr><td>${catIc(c.nom)} ${esc(c.nom)}</td><td>${c.sens==='R'?'Produit':'Charge'}</td><td class="n">${S.ops.filter(o=>o.cat===c.id).length}</td><td><button class="b x" onclick="delCat('${c.id}')">✕</button></td></tr>`).join('')}
+function renderCats(){$('catTbl').innerHTML='<tr><th>Typologie</th><th>Type</th><th class="n">Opérations</th><th></th></tr>'+S.cats.map(c=>`<tr><td><button class="b" title="Changer l'icône" onclick="icoOpen('${c.id}')" style="font-size:18px;padding:2px 8px">${catIc(c.nom)}</button> ${esc(c.nom)}</td><td>${c.sens==='R'?'Produit':'Charge'}</td><td class="n">${S.ops.filter(o=>o.cat===c.id).length}</td><td><button class="b x" onclick="delCat('${c.id}')">✕</button></td></tr>`).join('')}
 
 /* Créances / dettes */
 function addEng(){const m=Math.abs(num($('eMt').value)),l=$('eLib').value.trim();if(!m||!l)return;if(X().closed)return alert("Exercice clôturé 🔒 : déverrouillez-le pour modifier.");S.eng.push({id:uid(),exo:X().id,type:$('eType').value,lib:l,montant:m});$('eLib').value='';$('eMt').value='';save();renderAll()}
@@ -380,7 +369,7 @@ function importCsv(inp){const f=inp.files[0];if(!f)return;const r=new FileReader
  S.ops.push({id:uid(),date,sens,cat:cat.id,lib:c[3],montant:Math.abs(num(c[4])),mode:c[5]||'Virement',piece:c[6]||''});n++});save();renderAll();alert(n+' opération(s) importée(s).')};r.readAsText(f);inp.value=''}
 
 
-function renderAll(){$('hName').textContent=S.assoc;$('hLogo').src=LOGO;document.title=S.assoc+' – Gestion associative';$('printHead').innerHTML=`<img src="${LOGO}" style="height:70px"><div><b style="font-size:18px">${esc(S.assoc)}</b><br>${esc(S.adresse)}<br>${esc(idInfo())}</div>`;Object.keys(LISTS).forEach(renderList);{const a=$('oEv').value,b=$('fEv').value,a2=$('oCli').value,b2=$('fCli').value;fillEv($('oEv'),false);fillEv($('fEv'),true);fillCli($('oCli'),false);fillCli($('fCli'),true);$('oEv').value=a;$('fEv').value=b;$('oCli').value=a2;$('fCli').value=b2;const a3=$('oFac').value,a4=$('fcCli').value;fillFac($('oFac'));$('oFac').value=a3;fillCli($('fcCli'),false);$('fcCli').value=a4}fillCatSelect($('fCat'),'',true);if(!$('fFrom').value&&!$('fTo').value){$('fFrom').value=XD();$('fTo').value=XF()}
+function renderAll(){$('hName').textContent=S.assoc;$('hLogo').src=LOGO;document.title=S.assoc+' – Gestion associative';$('printHead').innerHTML=`<img src="${LOGO}" style="height:70px"><div><b style="font-size:18px">${esc(S.assoc)}</b><br>${esc(S.adresse)}<br>${esc(idInfo())}</div>`;Object.keys(LISTS).forEach(renderList);{const a=$('oEv').value,a2=$('oCli').value;fillEv($('oEv'),false);fillCli($('oCli'),false);$('oEv').value=a;$('oCli').value=a2;const a3=$('oFac').value,a4=$('fcCli').value;fillFac($('oFac'));$('oFac').value=a3;fillCli($('fcCli'),false);$('fcCli').value=a4}
  $('sName').value=S.assoc;$('gCid').value=localStorage.getItem('gcid')||GOOGLE_CLIENT_ID;$('sSiret').value=S.siret;$('sApe').value=S.ape;$('sRna').value=S.rna;$('sAdr').value=S.adresse;$('sCaisse').value=S.caisseInit;$('sBanque').value=S.banqueInit;
  if(!editId)fillCatSelect($('oCat'),$('oSens').value);renderDash();renderCats();renderEv();renderDoc();renderExoBar();renderExos();renderSaisieInfo();renderFac();renderRappro();renderStock();fcRender();renderSum();renderSaisies()}
 /* ===== Bureau, décisions, adhérents ===== */
@@ -406,7 +395,8 @@ function printList(k){document.querySelectorAll('.lst').forEach(e=>e.classList.t
 addEventListener('afterprint',()=>{delete document.body.dataset.pr});
 function toast(m){try{const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}catch(x){}}
 const CAT_IC=[[/cotis/i,'🎟️'],[/don/i,'💝'],[/subvent/i,'🏛️'],[/événement|evenement|manifest/i,'🎪'],[/vente|buvette|boutique/i,'🛍️'],[/location|salle/i,'🏠'],[/mat[ée]riel/i,'🖌️'],[/fourniture|équipement|equipement/i,'✏️'],[/déplacement|deplacement|transport/i,'🚆'],[/assurance/i,'🛡️'],[/communication|affiche/i,'📣'],[/bancaire|banque/i,'🏦'],[/r[ée]mun[ée]ration|salaire|social/i,'👥']];
-const catIc=n=>{for(const [r,i] of CAT_IC)if(r.test(n))return i;return '✨'};
+const autoIc=n=>{for(const [r,i] of CAT_IC)if(r.test(n))return i;return '✨'};
+const catIc=n=>{const c=S.cats.find(x=>x.nom===n);return (c&&c.ico)||autoIc(n)};
 const MODE_IC={'Espèces':'💶','CB':'💳','Virement':'🔁','Chèque':'🧾','Prélèvement':'📅','Paiement en ligne':'🌐','Autre':'🔹'},modeIc=m=>MODE_IC[m]||'🔹';
 function resetItem(k){ed[k]=null;$(k+'_ft').textContent='Ajouter : '+LISTS[k].t;LISTS[k].f.forEach(([id,,ty,op])=>{$(k+'_'+id).value=ty==='sel'?op[0]:ty==='date'&&id!=='fin'?today():''})}
 function saveItem(k){const L=LISTS[k],o={id:ed[k]||uid()};L.f.forEach(([id,,ty])=>o[id]=ty==='num'?Math.abs(num(gv(k,id))):gv(k,id).trim());
@@ -700,7 +690,7 @@ function opsHtml(L){
 function actFirst(t){const rows=[...t.querySelectorAll('tr')];if(!rows.length)return;const h=rows[0].lastElementChild;if(!h||h.tagName!=='TH'||h.textContent.trim()!=='')return;
  rows.forEach(r=>{const c=r.lastElementChild;if(c&&!c.hasAttribute('colspan')&&r.children.length>1)r.insertBefore(c,r.firstElementChild)})}
 function actInit(){['catTbl','evTbl','xTbl','stkTbl','mvTbl','bureau_tbl','decisions_tbl','adherents_tbl','clients_tbl'].forEach(id=>{const t=$(id);if(!t)return;t.classList.add('full');new MutationObserver(()=>actFirst(t)).observe(t,{childList:true});actFirst(t)});
- ['opsTbl','svTbl','svSum','fcTbl'].forEach(id=>$(id).classList.add('full'))}
+ ['svTbl','svSum','fcTbl'].forEach(id=>$(id).classList.add('full'))}
 let svYear=null;
 function svPick(id){svYear=id;renderSaisies()}
 function svFilter(){const q=($('svQ').value||'').toLowerCase(),sn=$('svSens').value,c=$('svCat').value,cp=$('svCpt').value,j=$('svJ').value,e=svYear&&S.exos.find(x=>x.id===svYear);
@@ -718,6 +708,13 @@ let cliTarget='';
 function quickCli(t){cliTarget=t;['qcNom','qcMail','qcTel'].forEach(i=>$(i).value='');$('qcType').value='Récurrent';$('cliDlg').showModal();$('qcNom').focus()}
 function quickCliSave(){const n=$('qcNom').value.trim();if(!n)return alert("Le nom est obligatoire.");const c={id:uid(),nom:n,type:$('qcType').value,email:$('qcMail').value.trim(),tel:$('qcTel').value.trim(),adresse:'',note:''};
  S.clients.push(c);save();$('cliDlg').close();renderAll();$(cliTarget).value=c.id;toast('🤝 Client créé et sélectionné !')}
+
+/* ===== Choix d'icône pour les typologies ===== */
+const ICONS='🎨 🖌️ 🖼️ 🎭 🎪 🎬 🎵 🎸 🎤 🎹 🥁 🎻 📚 📖 ✏️ 📝 🎟️ 💝 💶 💳 🏦 🏛️ 🛍️ 🏠 🚆 🚌 🚗 ✈️ 🛡️ 📣 📢 👥 🤝 🧾 📦 🖨️ 💻 📷 🍽️ ☕ 🍷 🎂 🎁 🧰 🔧 💡 📞 ✉️ 🌐 📅 🏆 ⭐ 🔔 🧵 🧩 🎲 🎓 👶 🌱 ♻️ ⚖️ 💼 🔑 🔥 🌈'.split(' ');
+let cIco='',icoTarget='new';
+function icoOpen(t){icoTarget=t;$('icoGrid').innerHTML=ICONS.map(e=>`<button type="button" onclick="icoPick('${e}')">${e}</button>`).join('');$('icoCustom').value='';$('icoDlg').showModal()}
+function icoPick(e){if(icoTarget==='new'){cIco=e;$('cIcoBtn').textContent=e||autoIc($('cName').value)}else{const c=S.cats.find(x=>x.id===icoTarget);if(c){c.ico=e;save();renderAll()}}$('icoDlg').close()}
+function icoCustomOk(){const v=$('icoCustom').value.trim();if(!v)return alert("Collez ou saisissez un emoji.");icoPick(v)}
 
 /* ===== Visuel des comptes ===== */
 function renderCharts(){const ops=exOps(),M=Array.from({length:12},()=>({r:0,d:0})),y0=+XD().slice(0,4),m0=+XD().slice(5,7)-1;
