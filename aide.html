@@ -68,11 +68,13 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
 <h2 id="menu">Le menu, page par page</h2>
 <dl>
  <dt>📊 Tableau de bord</dt>
- <dd>Le solde total, celui de la caisse et celui de la banque, les recettes et dépenses, un graphique mois par mois et la liste des opérations. Les filtres (dates, sens, typologie, événement, compte, client, justificatif) permettent de retrouver une ligne. Les boutons ✎ et ✕ modifient ou suppriment une opération ; 📎 ouvre ses justificatifs.</dd>
+ <dd>Le solde total, celui de la caisse et celui de la banque, les recettes et dépenses, un graphique mois par mois et la liste des opérations. Les filtres (dates, sens, typologie, événement, compte, client, justificatif) permettent de retrouver une ligne. Sur chaque ligne, les boutons ✎ et ✕ (en première colonne) modifient ou suppriment l'opération ; 📎 ouvre ses justificatifs, 🧾📎 la facture à laquelle elle se rapporte.</dd>
+ <dt>📒 Suivi des saisies</dt>
+ <dd>La page pour suivre vos saisies <b>année par année</b> : un tableau récapitulatif (opérations, recettes, dépenses, résultat, dépenses sans justificatif, statut de l'exercice), des boutons pour passer d'une année à l'autre ou voir « Toutes les années », et le détail de chaque ligne sur toute la largeur de l'écran. Filtres : recherche, sens, typologie, compte, justificatif.</dd>
  <dt>✍️ Saisie</dt>
- <dd>Le formulaire d'une opération. Le champ <i>Compte</i> se remplit tout seul selon le mode de règlement. Vous pouvez y rattacher un client, un événement, une facture à régler et plusieurs justificatifs (photo ou PDF), rangés dans votre Drive.</dd>
+ <dd>Le formulaire d'une opération. Le champ <i>Compte</i> se remplit tout seul selon le mode de règlement. Vous pouvez y rattacher un client, un événement, une facture à régler et plusieurs justificatifs (photo ou PDF), rangés dans votre Drive. Un client manque ? Le bouton <span class="b">➕ Nouveau client</span> le crée sans quitter la page. Il n'y a pas de champ « référence » : le lien avec la facture et le justificatif joint suffisent.</dd>
  <dt>🧾 Factures</dt>
- <dd>Les factures à encaisser (clients) et à payer (fournisseurs), avec échéance et statut : à régler, partiellement réglée, en retard, soldée. Le bouton <span class="b">Encaisser</span> ou <span class="b">Payer</span> ouvre la saisie déjà remplie. Une facture peut porter un <b>nombre de livres</b> : le stock est alors mis à jour.</dd>
+ <dd>Les factures à encaisser (clients) et à payer (fournisseurs), avec échéance et statut : à régler, partiellement réglée, en retard, soldée. Le bouton <span class="b">Encaisser</span> ou <span class="b">Payer</span> ouvre la saisie déjà remplie. Une facture peut porter un <b>nombre de livres</b> (le stock est alors mis à jour) et sa <b>facture jointe</b> (scan, photo ou PDF, rangée dans Drive › Pièces justificatives › année). Le client peut être créé directement depuis le formulaire avec <span class="b">➕ Nouveau client</span>.</dd>
  <dt>📦 Stocks</dt>
  <dd>Le suivi de vos livres : un ou plusieurs titres, avec stock initial, prix et seuil d'alerte. Le stock bouge tout seul avec les factures (une facture client retire des livres, une facture fournisseur, par exemple de l'imprimeur, en ajoute). Les autres mouvements (vente directe, don, service de presse, inventaire) se notent dans cette page.</dd>
  <dt>🎪 Événements</dt>
@@ -151,6 +153,8 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
  <li>Un client, un événement ou une typologie utilisés par des opérations ne peuvent pas être supprimés.</li>
  <li>Si une dépense en espèces rend la caisse négative, l'outil vous prévient : vérifiez la saisie ou l'encours initial.</li>
  <li>Les montants se saisissent avec une virgule ou un point (<kbd>45,90</kbd>).</li>
+ <li>Le menu se masque avec le bouton <kbd>☰</kbd> en haut à gauche (les tableaux occupent alors toute la largeur) ou se réduit aux icônes avec « « Réduire ». Votre choix est mémorisé.</li>
+ <li>Dans tous les tableaux, les boutons d'action sont dans la première colonne de chaque ligne.</li>
 </ul>
 
 <h2 id="donnees">Où sont vos données</h2>
