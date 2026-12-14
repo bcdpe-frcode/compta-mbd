@@ -80,7 +80,7 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
  <div class="row">
   <label>Date<input type="date" id="oDate"></label>
   <label>Sens<select id="oSens"><option value="R">Recette (entrée)</option><option value="D">Dépense (sortie)</option></select></label>
-  <label>Typologie<select id="oCat"></select></label>
+  <label>Typologie<select id="oCat" onchange="opLShow()"></select></label>
   <label>🏷 Événement (tag)<select id="oEv"></select></label>
   <label>👤 Client / tiers<select id="oCli"></select></label><button class="b" type="button" style="align-self:end" onclick="quickCli('oCli')">➕ Nouveau client</button>
   <label style="flex:1;min-width:200px">Libellé<input id="oLib"></label>
@@ -88,6 +88,7 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
   <label>Mode de règlement<select id="oMode"><option>CB</option><option>Virement</option><option>Chèque</option><option>Espèces</option><option>Prélèvement</option><option>Paiement en ligne</option><option>Autre</option></select></label>
   <label>Compte<input id="oCompte" readonly style="width:110px"></label>
   <label>🧾 Règle la facture<select id="oFac" onchange="facPick()" style="max-width:260px"></select></label>
+  <div id="oLivres" style="flex:1 1 100%" hidden><label>📚 Livres vendus (déduits automatiquement du stock)</label><div id="oLignes"></div></div>
   <label style="flex:1 1 100%">📎 Justificatifs (photo ou PDF) — rangés dans Drive › Pièces justificatives › année<input type="file" id="oFile" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
   <div id="pjList" style="flex:1 1 100%"></div>
   <button class="b p" onclick="saveOp()">Enregistrer</button><button class="b" onclick="resetForm()">Annuler</button>
@@ -140,7 +141,7 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
   <div class="row"><label>Nom<input id="cName" oninput="if(!cIco)$('cIcoBtn').textContent=autoIc(this.value)"></label>
   <label>Icône<button class="b" id="cIcoBtn" type="button" onclick="icoOpen('new')" title="Choisir une icône" style="font-size:22px;min-width:56px;padding:3px 10px">✨</button></label>
   <label>Type<select id="cSens"><option value="R">Produit (recette)</option><option value="D">Charge (dépense)</option></select></label>
-  <button class="b p" onclick="addCat()">Ajouter</button></div></div>
+  <label>📚 Vente de livres<input type="checkbox" id="cLiv" title="Cochez pour saisir le nombre de livres vendus et le déduire du stock"></label><button class="b p" onclick="addCat()">Ajouter</button></div></div>
  <div class="card tw"><table id="catTbl"></table></div>
  <div class="card"><h3 style="margin-top:0">☁ Synchronisation Google Drive (PC + téléphone)</h3><div class="row">
   <label>Client ID Google (OAuth)<input id="gCid" style="width:380px" placeholder="xxxx.apps.googleusercontent.com"></label>
@@ -177,6 +178,7 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
 
 <section class="tab" id="t-factures">
  <div class="kpis" id="fcK"></div>
+ <p class="mut" id="fcNote" style="margin:8px 2px"></p>
  <div class="card"><h3 style="margin-top:0" id="fcFt">🧾 Nouvelle facture</h3><div class="row">
   <label>Type<select id="fcType"><option value="C">📤 Facture client (à encaisser)</option><option value="D">📥 Facture fournisseur (à payer)</option></select></label>
   <label>N°<input id="fcNum" style="width:130px"></label><label>Date<input type="date" id="fcDate"></label><label>Échéance<input type="date" id="fcEch"></label>
@@ -194,7 +196,7 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
 <section class="tab" id="t-rappro">
  <div class="card noprint"><h3 style="margin-top:0">🏦 Rapprochement bancaire</h3>
   <p class="mut">Comparez les opérations de l'application avec le relevé de votre banque : cochez chaque ligne retrouvée sur le relevé. Quand l'écart est à zéro, validez le relevé. Les paiements en espèces (caisse) ne sont pas concernés.</p>
-  <div class="row"><label>Relevé en cours<select id="rSel" onchange="rpSel(this.value)" style="min-width:240px"></select></label>
+  <div class="row"><label>Relevé<select id="rSel" onchange="rpSel(this.value)" style="min-width:240px"></select></label>
    <label>Date du nouveau relevé<input type="date" id="rDate"></label><label>Solde de fin de relevé (€)<input id="rSolde" inputmode="decimal" style="width:130px"></label>
    <button class="b p" onclick="rpAdd()">➕ Nouveau relevé</button></div></div>
  <div class="card noprint"><h3 style="margin-top:0">🏪 Import SumUp (CSV)</h3>
@@ -282,10 +284,12 @@ function show(k){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle
 /* Saisie */
 let editId=null;
 function fillCatSelect(sel,sens,all){sel.innerHTML=(all?'<option value="">Toutes</option>':'')+S.cats.filter(c=>!sens||c.sens===sens).map(c=>`<option value="${c.id}">${catIc(c.nom)} ${esc(c.nom)}</option>`).join('')}
-$('oSens').onchange=()=>fillCatSelect($('oCat'),$('oSens').value);
-function resetForm(){if(editId&&$('oEv'))$('oEv').value='';editId=null;$('formTitle').textContent='✍️ Nouvelle opération';$('oDate').value=defDate();$('oLib').value='';$('oMt').value='';$('oCli').value='';oPj=[];pending=[];renderPj();$('oFac').value='';fillCatSelect($('oCat'),$('oSens').value);updCompte()}
+$('oSens').onchange=()=>{fillCatSelect($('oCat'),$('oSens').value);opLShow()};
+function resetForm(){if(editId&&$('oEv'))$('oEv').value='';editId=null;$('formTitle').textContent='✍️ Nouvelle opération';$('oDate').value=defDate();$('oLib').value='';$('oMt').value='';$('oCli').value='';oPj=[];pending=[];renderPj();$('oFac').value='';fillCatSelect($('oCat'),$('oSens').value);opL=[];opLShow(true);updCompte()}
 async function saveOp(){const o={id:editId||uid(),date:$('oDate').value,sens:$('oSens').value,cat:$('oCat').value,ev:$('oEv').value,cli:$('oCli').value,fac:$('oFac').value,lib:$('oLib').value.trim(),montant:Math.abs(num($('oMt').value)),mode:$('oMode').value,piece:((S.ops.find(x=>x.id===editId)||{}).piece)||''};
  if(!o.date||!o.lib||!o.montant||!o.cat)return alert('Date, libellé, montant et typologie sont obligatoires.');
+ o.lignes=$('oLivres').hidden?[]:opL.filter(l=>l.livre&&l.qte>0).map(l=>({livre:l.livre,qte:Math.round(l.qte)}));
+ for(const l of o.lignes){const lv=S.livres.find(x=>x.id===l.livre),r=lv?stockAt(lv,o.date,o.id):0;if(lv&&r-l.qte<0&&!confirm('Stock insuffisant pour « '+lv.titre+' » : il reste '+r+' exemplaire(s) à cette date. Enregistrer quand même ?'))return}
  {const lk=lockedAt(o.date),old=editId&&S.ops.find(x=>x.id===editId),lk2=old&&lockedAt(old.date);
   if(lk||lk2)return alert("L'exercice "+(lk||lk2).nom+" est clôturé 🔒. Déverrouillez-le (onglet « Exercices ») pour modifier.");
   if(o.date<XD()||o.date>XF())return alert("La date doit être comprise dans l'exercice sélectionné ("+X().nom+" : "+fdate(XD())+" → "+fdate(XF())+"). Changez d'exercice en haut de la page si besoin.")}
@@ -295,7 +299,7 @@ async function saveOp(){const o={id:editId||uid(),date:$('oDate').value,sens:$('
  if(editId)S.ops=S.ops.map(x=>x.id===editId?o:x);else S.ops.push(o);
  save();resetForm();show('dash');toast('✅ Opération enregistrée !');if(o.mode==='Espèces'&&o.sens==='D'&&closeAcc('C',X())<0)setTimeout(()=>alert("⚠ Le solde de la caisse est négatif ("+eur(closeAcc('C',X()))+") : vérifiez vos saisies en espèces ou l'encours initial de la caisse."),50)}
 function editOp(id){const o=S.ops.find(x=>x.id===id),lk=lockedAt(o.date);if(lk)return alert("L'exercice "+lk.nom+" est clôturé 🔒. Déverrouillez-le pour modifier.");editId=id;show('saisie');$('formTitle').textContent='✏️ Modifier l\'opération';
- $('oDate').value=o.date;$('oSens').value=o.sens;fillCatSelect($('oCat'),o.sens);$('oCat').value=o.cat;$('oEv').value=o.ev||'';$('oCli').value=o.cli||'';oPj=[...(o.pj||[])];pending=[];renderPj();$('oFac').value=o.fac||'';$('oMode').value=o.mode;updCompte();$('oLib').value=o.lib;$('oMt').value=o.montant;$('oMode').value=o.mode}
+ $('oDate').value=o.date;$('oSens').value=o.sens;fillCatSelect($('oCat'),o.sens);$('oCat').value=o.cat;$('oEv').value=o.ev||'';$('oCli').value=o.cli||'';oPj=[...(o.pj||[])];pending=[];renderPj();$('oFac').value=o.fac||'';opL=(o.lignes||[]).map(l=>({...l}));opLShow(true);$('oMode').value=o.mode;updCompte();$('oLib').value=o.lib;$('oMt').value=o.montant;$('oMode').value=o.mode}
 function delOp(id){const od=S.ops.find(o=>o.id===id),lk=od&&lockedAt(od.date);if(lk)return alert("L'exercice "+lk.nom+" est clôturé 🔒. Déverrouillez-le pour supprimer.");if(confirm('Supprimer cette opération ?')){(od.pj||[]).forEach(p=>pjDel(p.id));tomb(id);S.ops=S.ops.filter(o=>o.id!==id);save();renderAll()}}
 
 /* Tableau de bord */
@@ -309,9 +313,9 @@ function renderDash(){renderCharts();
 }
 
 /* Typologies */
-function addCat(){const n=$('cName').value.trim();if(!n)return;S.cats.push({id:uid(),nom:n,sens:$('cSens').value,ico:cIco});$('cName').value='';cIco='';$('cIcoBtn').textContent='✨';save();renderAll();toast('🏷️ Typologie ajoutée !')}
+function addCat(){const n=$('cName').value.trim();if(!n)return;S.cats.push({id:uid(),nom:n,sens:$('cSens').value,ico:cIco,livres:$('cLiv').checked});$('cLiv').checked=false;$('cName').value='';cIco='';$('cIcoBtn').textContent='✨';save();renderAll();toast('🏷️ Typologie ajoutée !')}
 function delCat(id){if(S.ops.some(o=>o.cat===id))return alert('Typologie utilisée par des opérations : réaffectez-les d\'abord.');tomb(id);S.cats=S.cats.filter(c=>c.id!==id);save();renderAll()}
-function renderCats(){$('catTbl').innerHTML='<tr><th>Typologie</th><th>Type</th><th class="n">Opérations</th><th></th></tr>'+S.cats.map(c=>`<tr><td><button class="b" title="Changer l'icône" onclick="icoOpen('${c.id}')" style="font-size:18px;padding:2px 8px">${catIc(c.nom)}</button> ${esc(c.nom)}</td><td>${c.sens==='R'?'Produit':'Charge'}</td><td class="n">${S.ops.filter(o=>o.cat===c.id).length}</td><td><button class="b x" onclick="delCat('${c.id}')">✕</button></td></tr>`).join('')}
+function renderCats(){$('catTbl').innerHTML='<tr><th>Typologie</th><th>Type</th><th title="Saisie du nombre de livres vendus, déduits du stock">📚 Vente de livres</th><th class="n">Opérations</th><th></th></tr>'+S.cats.map(c=>`<tr><td><button class="b" title="Changer l'icône" onclick="icoOpen('${c.id}')" style="font-size:18px;padding:2px 8px">${catIc(c.nom)}</button> ${esc(c.nom)}</td><td>${c.sens==='R'?'Produit':'Charge'}</td><td>${c.sens==='R'?`<input type="checkbox" ${catLivres(c)?'checked':''} onchange="toggleLivres('${c.id}',this.checked)" title="Cochez pour saisir le nombre de livres vendus à chaque saisie de cette typologie">`:'<span class="mut">—</span>'}</td><td class="n">${S.ops.filter(o=>o.cat===c.id).length}</td><td><button class="b x" onclick="delCat('${c.id}')">✕</button></td></tr>`).join('')}
 
 /* Créances / dettes */
 function addEng(){const m=Math.abs(num($('eMt').value)),l=$('eLib').value.trim();if(!m||!l)return;if(X().closed)return alert("Exercice clôturé 🔒 : déverrouillez-le pour modifier.");S.eng.push({id:uid(),exo:X().id,type:$('eType').value,lib:l,montant:m});$('eLib').value='';$('eMt').value='';save();renderAll()}
@@ -371,7 +375,7 @@ function importCsv(inp){const f=inp.files[0];if(!f)return;const r=new FileReader
 
 function renderAll(){const keepD=$('oDate').value,keepC=$('oCat').value;$('hName').textContent=S.assoc;$('hLogo').src=LOGO;document.title=S.assoc+' – Gestion associative';$('printHead').innerHTML=`<img src="${LOGO}" style="height:70px"><div><b style="font-size:18px">${esc(S.assoc)}</b><br>${esc(S.adresse)}<br>${esc(idInfo())}</div>`;Object.keys(LISTS).forEach(renderList);{const a=$('oEv').value,a2=$('oCli').value;fillEv($('oEv'),false);fillCli($('oCli'),false);$('oEv').value=a;$('oCli').value=a2;const a3=$('oFac').value,a4=$('fcCli').value;fillFac($('oFac'));$('oFac').value=a3;fillCli($('fcCli'),false);$('fcCli').value=a4}
  $('sName').value=S.assoc;$('gCid').value=localStorage.getItem('gcid')||GOOGLE_CLIENT_ID;$('sSiret').value=S.siret;$('sApe').value=S.ape;$('sRna').value=S.rna;$('sAdr').value=S.adresse;$('sCaisse').value=S.caisseInit;$('sBanque').value=S.banqueInit;
- fillCatSelect($('oCat'),$('oSens').value);if(keepC&&[...$('oCat').options].some(o=>o.value===keepC))$('oCat').value=keepC;if(keepD)$('oDate').value=keepD;renderDash();renderCats();renderEv();renderDoc();renderExoBar();renderExos();renderSaisieInfo();renderFac();renderRappro();renderStock();fcRender();renderSum();renderSaisies()}
+ fillCatSelect($('oCat'),$('oSens').value);if(keepC&&[...$('oCat').options].some(o=>o.value===keepC))$('oCat').value=keepC;if(keepD)$('oDate').value=keepD;opLShow();renderDash();renderCats();renderEv();renderDoc();renderExoBar();renderExos();renderSaisieInfo();renderFac();renderRappro();renderStock();fcRender();renderSum();renderSaisies()}
 /* ===== Bureau, décisions, adhérents ===== */
 const FONC=['Président·e','Vice-président·e','Trésorier·ère','Trésorier·ère adjoint·e','Secrétaire','Secrétaire adjoint·e','Membre du bureau'];
 const LISTS={
@@ -537,12 +541,13 @@ function bnExtra(){const late=S.factures.filter(f=>facRest(f)>0.004&&f.ech&&f.ec
  return (late.length?` · <b style="color:#c63a3a">⚠ ${late.length} facture(s) en retard (${eur(late.reduce((a,f)=>a+facRest(f),0))})</b>`:'')+(lv?` · 🏦 dernier rapprochement validé : ${fdate(lv.date)} ✅`:'')+(()=>{const low=S.livres.filter(l=>l.seuil>0&&stockAt(l,today())<=l.seuil);return low.length?` · <b style="color:#c77700">📦 stock bas : ${low.map(l=>esc(l.titre)+' ('+stockAt(l,today())+')').join(', ')}</b>`:''})()}
 function fillFac(sel){const cur=((S.ops.find(x=>x.id===editId)||{}).fac)||'',L=S.factures.filter(f=>facRest(f)>0.004||f.id===cur).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date));
  sel.innerHTML='<option value="">— Aucune —</option>'+L.map(f=>`<option value="${f.id}">${f.type==='C'?'📤':'📥'} ${esc(f.num||f.lib||'facture')} · ${esc(cliName(f.tiers)||'')} · reste ${eur(facRest(f))}</option>`).join('')}
-function facPick(){const f=S.factures.find(x=>x.id===$('oFac').value);if(!f)return;
- {const ns=f.type==='C'?'R':'D';if($('oSens').value!==ns){$('oSens').value=ns;fillCatSelect($('oCat'),ns)}}$('oCli').value=f.tiers||'';if(!$('oLib').value.trim())$('oLib').value='Règlement '+(f.num?'facture '+f.num:(f.lib||''));$('oMt').value=String(facRest(f)).replace('.',',')}
+function facPick(){const f=S.factures.find(x=>x.id===$('oFac').value);if(!f){opLShow();return}
+ {const ns=f.type==='C'?'R':'D';if($('oSens').value!==ns){$('oSens').value=ns;fillCatSelect($('oCat'),ns)}}$('oCli').value=f.tiers||'';if(!$('oLib').value.trim())$('oLib').value='Règlement '+(f.num?'facture '+f.num:(f.lib||''));$('oMt').value=String(facRest(f)).replace('.',',');opLShow()}
 let facEd=null;
-function resetFac(){facEd=null;$('fcNum').value='';$('fcLib').value='';$('fcMt').value='';$('fcDate').value=today();$('fcEch').value='';$('fcCli').value='';$('fcType').value='C';fcL=[{livre:(S.livres[0]||{}).id||'',qte:0}];fcRender();fPj=[];fPending=[];renderPj();$('fcFt').textContent='🧾 Nouvelle facture'}
+function resetFac(){facEd=null;$('fcNum').value='';$('fcLib').value='';$('fcMt').value='';$('fcDate').value=defDate();$('fcEch').value='';$('fcCli').value='';$('fcType').value='C';fcL=[{livre:(S.livres[0]||{}).id||'',qte:0}];fcRender();fPj=[];fPending=[];renderPj();$('fcFt').textContent='🧾 Nouvelle facture'}
 async function saveFac(){const f={id:facEd||uid(),type:$('fcType').value,num:$('fcNum').value.trim(),date:$('fcDate').value,ech:$('fcEch').value,tiers:$('fcCli').value,lib:$('fcLib').value.trim(),montant:Math.abs(num($('fcMt').value)),lignes:fcL.filter(l=>l.livre&&l.qte>0).map(l=>({livre:l.livre,qte:Math.round(l.qte)}))};
  if(!f.date||!f.montant||(!f.num&&!f.lib))return alert("La date, le montant et un numéro ou un libellé sont obligatoires.");
+ if(f.date<XD()||f.date>XF())return alert("La date de la facture doit être comprise dans l'exercice sélectionné ("+X().nom+" : "+fdate(XD())+" → "+fdate(XF())+"). Changez d'exercice en haut de la page si besoin.");
  if(f.ech&&f.ech<f.date)return alert("L'échéance précède la date de la facture.");
  if(f.type==='C')for(const l of f.lignes){const lv=S.livres.find(x=>x.id===l.livre),r=lv?stockAt(lv,f.date,f.id):0;if(lv&&r-l.qte<0&&!confirm('Stock insuffisant pour « '+lv.titre+' » : il reste '+r+' exemplaire(s) à cette date. Enregistrer quand même ?'))return}
  {const old=facEd&&S.factures.find(x=>x.id===facEd);f.pj=[...fPj];
@@ -550,25 +555,32 @@ async function saveFac(){const f={id:facEd||uid(),type:$('fcType').value,num:$('
   if(old)(old.pj||[]).filter(p=>!f.pj.some(q=>q.id===p.id)).forEach(p=>pjDel(p.id))}
  S.factures=facEd?S.factures.map(x=>x.id===facEd?f:x):[...S.factures,f];save();resetFac();renderAll();toast('🧾 Facture enregistrée !')}
 function editFac(id){const f=S.factures.find(x=>x.id===id);facEd=id;$('fcType').value=f.type;$('fcNum').value=f.num;$('fcDate').value=f.date;$('fcEch').value=f.ech||'';$('fcCli').value=f.tiers||'';$('fcLib').value=f.lib;$('fcMt').value=f.montant;fcL=(f.lignes||[]).map(l=>({...l}));if(!fcL.length)fcL=[{livre:(S.livres[0]||{}).id||'',qte:0}];fcRender();fPj=[...(f.pj||[])];fPending=[];renderPj();$('fcFt').textContent='✏️ Modifier la facture';scrollTo(0,0)}
+const nextNum=n=>n?n.replace(/(\d+)(\D*)$/,(m,d,r)=>String(+d+1).padStart(d.length,'0')+r):'';
+function dupFac(id){const f=S.factures.find(x=>x.id===id);if(!f)return;facEd=null;
+ $('fcType').value=f.type;$('fcNum').value=nextNum(f.num);$('fcDate').value=defDate();$('fcCli').value=f.tiers||'';$('fcLib').value=f.lib||'';$('fcMt').value=f.montant;
+ const dl=f.ech&&f.date?Math.round((new Date(f.ech)-new Date(f.date))/864e5):0;$('fcEch').value=dl>0?addDay($('fcDate').value,dl):'';
+ fcL=(f.lignes||[]).map(l=>({...l}));if(!fcL.length)fcL=[{livre:(S.livres[0]||{}).id||'',qte:0}];fcRender();fPj=[];fPending=[];renderPj();
+ $('fcFt').textContent='⧉ Copie de la facture '+(f.num||f.lib||'');scrollTo(0,0);$('fcNum').focus();toast('⧉ Facture copiée : vérifiez le numéro, la date et le montant')}
 function delFac(id){if(S.ops.some(o=>o.fac===id))return alert("Des règlements sont rattachés à cette facture : détachez-les d'abord (modification de l'opération).");if(confirm('Supprimer cette facture ?')){((S.factures.find(f=>f.id===id)||{}).pj||[]).forEach(p=>pjDel(p.id));tomb(id);S.factures=S.factures.filter(f=>f.id!==id);save();renderAll()}}
 function facPay(id){selectExo(curExo().id);show('saisie');$('oFac').value=id;facPick()}
-function renderFac(){const q=($('ffQ').value||'').toLowerCase(),st=$('ffSt').value,open=S.factures.filter(f=>facRest(f)>0.004),late=open.filter(f=>f.ech&&f.ech<today()),sum=L=>L.reduce((a,f)=>a+facRest(f),0);
+function renderFac(){$('fcDate').min=XD();$('fcDate').max=XF();{const o=S.factures.filter(f=>!(f.date>=XD()&&f.date<=XF())&&facRest(f)>0.004);$('fcNote').innerHTML=`Factures de l'exercice <b>${esc(X().nom)}</b> (${fdate(XD())} → ${fdate(XF())}).`+(o.length?` ℹ️ ${o.length} facture(s) encore ouverte(s) d'autres exercices : changez d'exercice (en haut de la page) pour les voir.`:'')}
+ const q=($('ffQ').value||'').toLowerCase(),st=$('ffSt').value,E=S.factures.filter(f=>f.date>=XD()&&f.date<=XF()),open=E.filter(f=>facRest(f)>0.004),late=open.filter(f=>f.ech&&f.ech<today()),sum=L=>L.reduce((a,f)=>a+facRest(f),0);
  $('fcK').innerHTML=`<div class="card kpi"><small>📤 À encaisser</small><b class="r">${eur(sum(open.filter(f=>f.type==='C')))}</b></div><div class="card kpi"><small>📥 À payer</small><b class="d">${eur(sum(open.filter(f=>f.type==='D')))}</b></div><div class="card kpi"><small>⚠ En retard</small><b class="${late.length?'d':''}">${late.length} · ${eur(sum(late))}</b></div>`;
- const L=S.factures.filter(f=>{const r=facRest(f)>0.004,l=r&&f.ech&&f.ech<today();return(!st||(st==='open'&&r)||(st==='late'&&l)||(st==='paid'&&!r))&&(!q||((f.num||'')+(f.lib||'')+cliName(f.tiers)).toLowerCase().includes(q))}).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date));
+ const L=E.filter(f=>{const r=facRest(f)>0.004,l=r&&f.ech&&f.ech<today();return(!st||(st==='open'&&r)||(st==='late'&&l)||(st==='paid'&&!r))&&(!q||((f.num||'')+(f.lib||'')+cliName(f.tiers)).toLowerCase().includes(q))}).sort((a,b)=>(a.ech||a.date).localeCompare(b.ech||b.date));
  $('fcTbl').innerHTML='<tr><th class="act"></th><th>N°</th><th>Type</th><th>Tiers</th><th>Libellé</th><th>Livres</th><th class="nw">Date</th><th class="nw">Échéance</th><th class="n">Montant</th><th class="n">Réglé</th><th class="n">Reste dû</th><th>Statut</th><th class="nw">Facture jointe</th></tr>'+
- (L.map(f=>{const [c,t]=facSt(f),r=facRest(f);return `<tr><td class="act">${r>0.004?`<button class="b p" onclick="facPay('${f.id}')">${f.type==='C'?'💶 Encaisser':'💸 Payer'}</button> `:''}<button class="b" title="Modifier" onclick="editFac('${f.id}')">✎</button> <button class="b x" title="Supprimer" onclick="delFac('${f.id}')">✕</button></td><td>${esc(f.num||'')}</td><td>${f.type==='C'?'📤 Client':'📥 Fournisseur'}</td><td>${esc(cliName(f.tiers))}</td><td>${esc(f.lib||'')}</td><td>${(f.lignes||[]).map(l=>l.qte+' × '+esc(livName(l.livre))).join('<br>')}</td><td class="nw">${fdate(f.date)}</td><td class="nw">${fdate(f.ech)}</td><td class="n nw">${eur(f.montant)}</td><td class="n nw">${eur(f.montant-r)}</td><td class="n nw"><b>${eur(r)}</b></td><td><span class="bd ${c}">${t}</span></td><td class="nw">${(f.pj||[]).map((p,i)=>`<button class="b" onclick="openPjFac('${f.id}',${i})" title="${esc(p.name)}">📎${f.pj.length>1?i+1:''}</button>`).join('')||'<span class="mut">—</span>'}</td></tr>`}).join('')||'<tr><td colspan="13" class="mut">Aucune facture.</td></tr>')}
+ (L.map(f=>{const [c,t]=facSt(f),r=facRest(f);return `<tr><td class="act">${r>0.004?`<button class="b p" onclick="facPay('${f.id}')">${f.type==='C'?'💶 Encaisser':'💸 Payer'}</button> `:''}<button class="b" title="Modifier" onclick="editFac('${f.id}')">✎</button> <button class="b" title="Dupliquer cette facture" onclick="dupFac('${f.id}')">⧉</button> <button class="b x" title="Supprimer" onclick="delFac('${f.id}')">✕</button></td><td>${esc(f.num||'')}</td><td>${f.type==='C'?'📤 Client':'📥 Fournisseur'}</td><td>${esc(cliName(f.tiers))}</td><td>${esc(f.lib||'')}</td><td>${(f.lignes||[]).map(l=>l.qte+' × '+esc(livName(l.livre))).join('<br>')}</td><td class="nw">${fdate(f.date)}</td><td class="nw">${fdate(f.ech)}</td><td class="n nw">${eur(f.montant)}</td><td class="n nw">${eur(f.montant-r)}</td><td class="n nw"><b>${eur(r)}</b></td><td><span class="bd ${c}">${t}</span></td><td class="nw">${(f.pj||[]).map((p,i)=>`<button class="b" onclick="openPjFac('${f.id}',${i})" title="${esc(p.name)}">📎${f.pj.length>1?i+1:''}</button>`).join('')||'<span class="mut">—</span>'}</td></tr>`}).join('')||'<tr><td colspan="13" class="mut">Aucune facture.</td></tr>')}
 
 /* ===== Rapprochement bancaire ===== */
 let rpCur='',rpUn=[];
 const dd=(a,b)=>Math.abs((new Date(a)-new Date(b))/864e5);
 const rpList=()=>S.releves.slice().sort((a,b)=>b.date.localeCompare(a.date));
-const rpRel=()=>S.releves.find(r=>r.id===rpCur)||rpList()[0];
+const rpRel=()=>S.releves.find(r=>r.id===rpCur)||rpList().find(r=>!r.valide)||null;
 function rpPointe(r){const ids=new Set(S.releves.filter(x=>x.date<=r.date).map(x=>x.id));return S.banqueInit+S.ops.filter(o=>acct(o)==='B'&&o.pt&&ids.has(o.pt)).reduce((a,o)=>a+signed(o),0)}
 function rpAdd(){const d=$('rDate').value;if(!d||!$('rSolde').value.trim())return alert("Indiquez la date du relevé et le solde de fin de relevé.");
  const r={id:uid(),date:d,solde:num($('rSolde').value),valide:false};S.releves.push(r);rpCur=r.id;rpUn=[];save();$('rSolde').value='';renderRappro()}
 function rpSel(id){rpCur=id;rpUn=[];renderRappro()}
 function rpToggle(key){const r=rpRel();if(r.valide)return alert("Ce relevé est validé : rouvrez-le pour modifier le pointage.");const os=S.ops.filter(o=>unitKey(o)===key),on=os.every(o=>o.pt===r.id);os.forEach(o=>{o.pt=on?'':r.id});save();renderRappro()}
-function rpValider(){const r=rpRel(),e=Math.round((r.solde-rpPointe(r))*100)/100;if(e!==0&&!confirm("Il reste un écart de "+eur(e)+". Valider quand même ce relevé ?"))return;r.valide=true;save();renderRappro();toast('✅ Relevé validé')}
+function rpValider(){const r=rpRel(),e=Math.round((r.solde-rpPointe(r))*100)/100;if(e!==0&&!confirm("Il reste un écart de "+eur(e)+". Valider quand même ce relevé ?"))return;r.valide=true;rpCur='';rpUn=[];save();renderRappro();toast('✅ Relevé validé : ses lignes sont masquées, retrouvez-le dans « Validés »')}
 function rpRouvrir(){rpRel().valide=false;save();renderRappro()}
 function rpDel(){const r=rpRel();if(!confirm("Supprimer ce relevé ? Les opérations pointées dessus redeviennent « non pointées »."))return;S.ops.forEach(o=>{if(o.pt===r.id)o.pt=''});tomb(r.id);S.releves=S.releves.filter(x=>x.id!==r.id);rpCur='';rpUn=[];save();renderRappro()}
 function parseBankCsv(txt){const L=txt.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim());if(!L.length)return[];
@@ -583,14 +595,15 @@ function rpCsv(inp){const f=inp.files[0],r=rpRel();if(!f||!r)return;if(r.valide)
   L.forEach(l=>{const b=cand.filter(u=>!used.has(u.k)&&Math.abs(u.net-l.montant)<0.005).sort((a,c)=>dd(a.date,l.date)-dd(c.date,l.date))[0];if(b&&dd(b.date,l.date)<=10){used.add(b.k);b.ops.forEach(o=>{o.pt=r.id});n++}else rpUn.push(l)});
   save();renderRappro();alert(n+" ligne(s) du relevé pointée(s) automatiquement"+(rpUn.length?" ; "+rpUn.length+" ligne(s) sans opération correspondante (liste affichée plus bas).":"."))};rd.readAsText(f);inp.value=''}
 const unitKey=o=>o.grp||o.id;
-function rpUnits(r){const m=new Map();S.ops.filter(o=>acct(o)==='B'&&o.date<=r.date&&(!o.pt||o.pt===r.id)).forEach(o=>{const k=unitKey(o);if(!m.has(k))m.set(k,{k,ops:[]});m.get(k).ops.push(o)});
+function rpUnits(r){const m=new Map();S.ops.filter(o=>acct(o)==='B'&&o.date<=r.date&&(r.valide?o.pt===r.id:(!o.pt||o.pt===r.id))).forEach(o=>{const k=unitKey(o);if(!m.has(k))m.set(k,{k,ops:[]});m.get(k).ops.push(o)});
  return [...m.values()].map(u=>({...u,date:u.ops.map(o=>o.date).sort().pop(),net:Math.round(u.ops.reduce((a,o)=>a+signed(o),0)*100)/100,on:u.ops.every(o=>o.pt===r.id)})).sort((a,b)=>a.date.localeCompare(b.date))}
 function rpSaisir(i){const l=rpUn[i],e=S.exos.find(x=>l.date>=x.debut&&l.date<=x.fin);if(e&&e.id!==X().id)selectExo(e.id);show('saisie');
  $('oDate').value=l.date;$('oSens').value=l.montant>0?'R':'D';fillCatSelect($('oCat'),$('oSens').value);$('oMt').value=String(Math.abs(l.montant)).replace('.',',');$('oLib').value=l.lib;$('oMode').value='Virement';updCompte()}
 function renderRappro(){const list=rpList(),r=rpRel();
- $('rSel').innerHTML=list.length?list.map(x=>`<option value="${x.id}"${r&&x.id===r.id?' selected':''}>Relevé du ${fdate(x.date)} · ${eur(x.solde)}${x.valide?' ✅':''}</option>`).join(''):'<option value="">(aucun relevé)</option>';
+ {const opt=x=>`<option value="${x.id}">Relevé du ${fdate(x.date)} · ${eur(x.solde)}${x.valide?' ✅':''}</option>`,open=list.filter(x=>!x.valide),done=list.filter(x=>x.valide);
+  $('rSel').innerHTML='<option value="">— Choisir un relevé —</option>'+(open.length?'<optgroup label="À rapprocher">'+open.map(opt).join('')+'</optgroup>':'')+(done.length?'<optgroup label="Validés ✅ (consultation)">'+done.map(opt).join('')+'</optgroup>':'');$('rSel').value=r?r.id:''}
  if(!$('rDate').value)$('rDate').value=today();
- if(!r){$('rBody').innerHTML='<div class="card mut">Aucun relevé pour le moment : saisissez ci-dessus la date et le solde de fin de votre dernier relevé bancaire, puis cochez les opérations retrouvées.</div>';return}
+ if(!r){$('rBody').innerHTML=list.length?`<div class="card mut">✅ Tous vos relevés sont validés (leurs lignes sont masquées). Créez un nouveau relevé ci-dessus, ou sélectionnez un relevé validé dans la liste « Relevé » pour consulter ses lignes.</div>`:'<div class="card mut">Aucun relevé pour le moment : saisissez ci-dessus la date et le solde de fin de votre dernier relevé bancaire, puis cochez les opérations retrouvées.</div>';return}
  const pt=rpPointe(r),ec=Math.round((r.solde-pt)*100)/100,L=rpUnits(r),rest=L.filter(u=>!u.on);
  $('rBody').innerHTML=`<div class="kpis"><div class="card kpi"><small>🧾 Solde du relevé</small><b>${eur(r.solde)}</b></div><div class="card kpi"><small>✅ Solde pointé (application)</small><b>${eur(pt)}</b></div><div class="card kpi"><small>⚖️ Écart</small><b class="${ec===0?'r':'d'}">${eur(ec)}</b></div><div class="card kpi"><small>⏳ Non pointées (≤ date du relevé)</small><b>${rest.length} · ${eur(rest.reduce((a,u)=>a+u.net,0))}</b></div></div>
  <div class="card noprint"><div class="row">${r.valide?`<span class="bd ok">✅ Relevé validé</span><button class="b" onclick="rpRouvrir()">🔓 Rouvrir</button>`:`<button class="b p" onclick="rpValider()">✅ Valider ce relevé</button>`}
@@ -604,8 +617,9 @@ function renderRappro(){const list=rpList(),r=rpRel();
 const livName=id=>(S.livres.find(l=>l.id===id)||{titre:'(supprimé)'}).titre;
 function stockMoves(){const M=[];
  S.stock.forEach(m=>M.push({id:m.id,date:m.date,livre:m.livre,q:m.type==='sortie'?-m.qte:m.qte,type:m.type,src:m.type==='ajust'?'Inventaire':'Mouvement manuel',motif:m.motif||'',manual:true}));
- S.factures.forEach(f=>(f.lignes||[]).forEach(l=>M.push({id:f.id,fac:f.id,date:f.date,livre:l.livre,q:f.type==='C'?-l.qte:l.qte,type:f.type==='C'?'sortie':'entree',src:'Facture '+(f.num||f.lib||''),motif:cliName(f.tiers)})));return M}
-const stockAt=(l,date,exceptFac)=>l.stockInit+stockMoves().filter(m=>m.livre===l.id&&(!date||m.date<=date)&&m.fac!==exceptFac).reduce((a,m)=>a+m.q,0);
+ S.factures.forEach(f=>(f.lignes||[]).forEach(l=>M.push({id:f.id,fac:f.id,date:f.date,livre:l.livre,q:f.type==='C'?-l.qte:l.qte,type:f.type==='C'?'sortie':'entree',src:'Facture '+(f.num||f.lib||''),motif:cliName(f.tiers)})));
+ S.ops.forEach(o=>{if(o.fac)return;(o.lignes||[]).forEach(l=>M.push({id:o.id,opid:o.id,date:o.date,livre:l.livre,q:-l.qte,type:'sortie',src:'Vente · '+o.lib,motif:cliName(o.cli)}))});return M}
+const stockAt=(l,date,except)=>l.stockInit+stockMoves().filter(m=>m.livre===l.id&&(!date||m.date<=date)&&!(except&&(m.fac===except||m.opid===except))).reduce((a,m)=>a+m.q,0);
 function stockStats(l,e){const M=stockMoves().filter(m=>m.livre===l.id),sm=L=>L.reduce((a,m)=>a+m.q,0),W=M.filter(m=>m.date>=e.debut&&m.date<=e.fin),open=l.stockInit+sm(M.filter(m=>m.date<e.debut)),
  ent=sm(W.filter(m=>m.q>0&&m.type!=='ajust')),sor=-sm(W.filter(m=>m.q<0&&m.type!=='ajust')),aj=sm(W.filter(m=>m.type==='ajust'));return{open,ent,sor,aj,close:open+ent-sor+aj}}
 let lvEd=null,fcL=[];
@@ -686,7 +700,7 @@ const noJust=o=>!(o.pj&&o.pj.length)&&!facPjList(o).length;
 function opsHtml(L){
  const head='<tr><th class="act"></th><th class="nw">Date</th><th>Libellé</th><th>Typologie</th><th>Client / tiers</th><th>Événement</th><th class="nw">Règlement</th><th class="nw">Compte</th><th>Facture / réf.</th><th class="nw">Justificatifs</th><th class="nw" title="Rapproché avec le relevé de banque">Rapp.</th><th class="n nw">Montant</th></tr>';
  return head+(L.map(o=>{const fp=facPjList(o),lk=lockedAt(o.date),pj=o.pj||[];
-  return `<tr><td class="act">${lk?'🔒':`<button class="b" title="Modifier" onclick="editOp('${o.id}')">✎</button> <button class="b x" title="Supprimer" onclick="delOp('${o.id}')">✕</button>`}</td><td class="nw">${fdate(o.date)}</td><td>${esc(o.lib)}</td><td><span class="tag">${catIc(catName(o.cat))} ${esc(catName(o.cat))}</span></td><td>${esc(cliName(o.cli))}</td><td>${o.ev?`<span class="tag">🏷 ${esc(evName(o.ev))}</span>`:''}</td><td class="nw">${modeIc(o.mode)} ${o.mode}</td><td class="nw">${acct(o)==='C'?'💶 Caisse':'🏦 Banque'}</td><td>${o.fac?`<span class="tag">🧾 ${esc(facNum(o.fac))}</span>`:esc(o.piece||'')}</td><td class="nw">${pj.map((p,i)=>`<button class="b" onclick="openPjOp('${o.id}',${i})" title="${esc(p.name)}">📎${pj.length>1?i+1:''}</button>`).join('')}${fp.map((p,i)=>`<button class="b" onclick="openPjFac('${o.fac}',${i})" title="Facture : ${esc(p.name)}">🧾📎${fp.length>1?i+1:''}</button>`).join('')}${!pj.length&&!fp.length?'<span class="mut">—</span>':''}</td><td class="nw">${acct(o)==='B'?(o.pt?'✅':'<span class="mut">·</span>'):'<span class="mut">—</span>'}</td><td class="n nw ${o.sens==='R'?'r':'d'}">${o.sens==='R'?'+':'−'}${eur(o.montant)}</td></tr>`}).join('')||'<tr><td colspan="12" class="mut">Aucune opération.</td></tr>')}
+  return `<tr><td class="act">${lk?'🔒':`<button class="b" title="Modifier" onclick="editOp('${o.id}')">✎</button> <button class="b x" title="Supprimer" onclick="delOp('${o.id}')">✕</button>`}</td><td class="nw">${fdate(o.date)}</td><td>${esc(o.lib)}${(o.lignes||[]).length?`<br><small class="mut">📚 ${o.lignes.map(l=>l.qte+' × '+esc(livName(l.livre))).join(', ')}</small>`:''}</td><td><span class="tag">${catIc(catName(o.cat))} ${esc(catName(o.cat))}</span></td><td>${esc(cliName(o.cli))}</td><td>${o.ev?`<span class="tag">🏷 ${esc(evName(o.ev))}</span>`:''}</td><td class="nw">${modeIc(o.mode)} ${o.mode}</td><td class="nw">${acct(o)==='C'?'💶 Caisse':'🏦 Banque'}</td><td>${o.fac?`<span class="tag">🧾 ${esc(facNum(o.fac))}</span>`:esc(o.piece||'')}</td><td class="nw">${pj.map((p,i)=>`<button class="b" onclick="openPjOp('${o.id}',${i})" title="${esc(p.name)}">📎${pj.length>1?i+1:''}</button>`).join('')}${fp.map((p,i)=>`<button class="b" onclick="openPjFac('${o.fac}',${i})" title="Facture : ${esc(p.name)}">🧾📎${fp.length>1?i+1:''}</button>`).join('')}${!pj.length&&!fp.length?'<span class="mut">—</span>':''}</td><td class="nw">${acct(o)==='B'?(o.pt?'✅':'<span class="mut">·</span>'):'<span class="mut">—</span>'}</td><td class="n nw ${o.sens==='R'?'r':'d'}">${o.sens==='R'?'+':'−'}${eur(o.montant)}</td></tr>`}).join('')||'<tr><td colspan="12" class="mut">Aucune opération.</td></tr>')}
 function actFirst(t){const rows=[...t.querySelectorAll('tr')];if(!rows.length)return;const h=rows[0].lastElementChild;if(!h||h.tagName!=='TH'||h.textContent.trim()!=='')return;
  rows.forEach(r=>{const c=r.lastElementChild;if(c&&!c.hasAttribute('colspan')&&r.children.length>1)r.insertBefore(c,r.firstElementChild)})}
 function actInit(){['catTbl','evTbl','xTbl','stkTbl','mvTbl','bureau_tbl','decisions_tbl','adherents_tbl','clients_tbl'].forEach(id=>{const t=$(id);if(!t)return;t.classList.add('full');new MutationObserver(()=>actFirst(t)).observe(t,{childList:true});actFirst(t)});
@@ -715,6 +729,16 @@ let cIco='',icoTarget='new';
 function icoOpen(t){icoTarget=t;$('icoGrid').innerHTML=ICONS.map(e=>`<button type="button" onclick="icoPick('${e}')">${e}</button>`).join('');$('icoCustom').value='';$('icoDlg').showModal()}
 function icoPick(e){if(icoTarget==='new'){cIco=e;$('cIcoBtn').textContent=e||autoIc($('cName').value)}else{const c=S.cats.find(x=>x.id===icoTarget);if(c){c.ico=e;save();renderAll()}}$('icoDlg').close()}
 function icoCustomOk(){const v=$('icoCustom').value.trim();if(!v)return alert("Collez ou saisissez un emoji.");icoPick(v)}
+
+/* ===== Saisie : vente de livres ===== */
+let opL=[],opLShown=false;
+const catLivres=c=>!!c&&(c.livres!==undefined?!!c.livres:/vente/i.test(c.nom));
+function toggleLivres(id,v){const c=S.cats.find(x=>x.id===id);c.livres=v;save();renderAll()}
+function opLShow(force){const c=S.cats.find(x=>x.id===$('oCat').value),sh=$('oSens').value==='R'&&catLivres(c)&&!$('oFac').value;$('oLivres').hidden=!sh;
+ if(sh&&!opL.length)opL=[{livre:(S.livres[0]||{}).id||'',qte:0}];if(force||sh!==opLShown){opLShown=sh;opLRender()}}
+function opLRender(){const el=$('oLignes');if(!el)return;if($('oLivres').hidden){el.innerHTML='';return}const opts=S.livres.map(l=>`<option value="${l.id}">${esc(l.titre)}</option>`).join('');
+ el.innerHTML=opL.map((l,i)=>`<div class="row" style="margin:4px 0"><select onchange="opL[${i}].livre=this.value">${opts}</select><input type="number" min="0" step="1" value="${l.qte||''}" placeholder="Nombre de livres vendus" style="width:190px" oninput="opL[${i}].qte=+this.value"><button class="b" onclick="opL.splice(${i},1);opLRender()">✕</button></div>`).join('')+`<button class="b" onclick="opL.push({livre:(S.livres[0]||{}).id||'',qte:0});opLRender()">➕ Ajouter une ligne</button>`;
+ [...el.querySelectorAll('select')].forEach((x,i)=>{x.value=opL[i].livre})}
 
 /* ===== Visuel des comptes ===== */
 function renderCharts(){const ops=exOps(),M=Array.from({length:12},()=>({r:0,d:0})),y0=+XD().slice(0,4),m0=+XD().slice(5,7)-1;
