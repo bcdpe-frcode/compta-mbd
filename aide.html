@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Mode d'emploi – Métro, Bulles et Dodo</title>
 <meta name="claude:search" content="Mode d'emploi de l'outil de trésorerie de l'association Métro, Bulles et Dodo : saisie, factures, rapprochement bancaire, clôture d'exercice, sauvegardes.">
 <style>
@@ -42,6 +44,7 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
   <a href="#regles">Les règles à connaître</a>
   <a href="#donnees">Où sont vos données</a>
   <a href="#telephone">Sur téléphone</a>
+  <a href="#securite">Sécurité et confidentialité</a>
   <a href="#limites">Ce que l'outil ne fait pas</a>
   <a href="#faq">Questions fréquentes</a>
  </nav>
@@ -170,6 +173,17 @@ a{color:var(--ac)}.tools{display:flex;gap:10px;margin:14px 0 0}.tools button{fon
 
 <h2 id="telephone">Sur téléphone</h2>
 <p>Ouvrez l'adresse de l'outil dans Chrome, puis menu ⋮ → « Installer l'application ». Elle apparaît ensuite avec son icône, en plein écran, et sert surtout à saisir une dépense avec une photo de la facture et à consulter les comptes. Connectez le même compte Google Drive sur le téléphone pour retrouver les mêmes données.</p>
+
+<h2 id="securite">Sécurité et confidentialité</h2>
+<p>L'outil contient des données financières et les coordonnées de vos adhérents : quelques réflexes les protègent.</p>
+<ul>
+ <li><b>Protégez les comptes</b> : activez la validation en deux étapes sur le compte Google qui héberge le Drive, et sur le compte GitHub qui publie l'outil (qui peut modifier le code contrôle ce que fait l'outil). Ne partagez le dossier « Métro, Bulles et Dodo - Comptabilité » qu'avec les personnes qui doivent y accéder.</li>
+ <li><b>Ordinateur partagé ou prêté</b> : en fin de séance, utilisez « 🔒 Déconnecter Drive de cet appareil » puis « Vider la copie de travail » (Personnalisation). Les données restent sur Drive.</li>
+ <li><b>Justificatifs</b> : seuls les photos (JPEG, PNG, GIF, WebP) et les PDF sont acceptés ; le type est vérifié sur le contenu du fichier, pas sur son nom.</li>
+ <li><b>Exports</b> : un libellé qui commencerait par « = », « + » ou « @ » est préfixé d'une apostrophe dans les CSV et Excel, pour qu'il ne soit jamais exécuté comme une formule.</li>
+ <li><b>Ce que l'outil limite lui-même</b> : il n'accède qu'aux fichiers qu'il a créés dans votre Drive, il vérifie toutes les données qu'il charge (même un fichier Drive modifié à la main), et le navigateur lui interdit de contacter d'autres sites que Google Drive et l'annuaire des communes.</li>
+ <li><b>Adhérents (RGPD)</b> : ne conservez que ce qui est utile, informez les adhérents de l'usage de leurs données et supprimez les fiches des anciens adhérents au bout d'une durée raisonnable. En cas de doute, demandez conseil à votre fédération.</li>
+</ul>
 
 <h2 id="limites">Ce que l'outil ne fait pas</h2>
 <ul>
