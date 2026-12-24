@@ -49,6 +49,23 @@ nav#nav button:hover{background:var(--bg);transform:translateX(3px)}nav#nav butt
 @media print{.layout{display:block}body[data-pr] .lst:not(.pr){display:none!important}.pagetitle{display:none}}
 .bd{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--bd)}.bd.ok{color:var(--ok);border-color:var(--ok)}.bd.warn{color:#c77700;border-color:#c77700}.bd.late{color:var(--ko);border-color:var(--ko)}
 .chip{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border:1px solid var(--bd);border-radius:99px;font-size:12px;margin:2px 4px 2px 0}
+.sheet{--tx:#1b2130;--mut:#5d6579;--bd:#d9dde5;--bg:#f3f5f9;--ok:#1b8a4b;--ko:#c0392b;background:#fff;color:#1b2130;border:1px solid #d9dde5;border-radius:6px;box-shadow:0 2px 14px #0002;padding:30px 36px 22px;max-width:1120px;margin:14px auto;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+.dhead{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-bottom:3px solid #1b2130;padding-bottom:14px;margin-bottom:18px}
+.dorg{display:flex;gap:14px;align-items:center;font-size:12.5px;line-height:1.5}.dorg img{height:54px;width:132px;object-fit:cover}
+.dtitle{text-align:right}.dkind{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.2}#dSub{font-size:14px;font-weight:600;margin-top:5px}#dMeta{font-size:11.5px;color:#5d6579;margin-top:2px}
+table.doc{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}
+table.doc th{background:#eef1f6;color:#1b2130;text-transform:none;font-size:12px;font-weight:700;border-top:2px solid #1b2130;border-bottom:1px solid #1b2130;padding:7px 8px;text-align:left;white-space:normal}
+table.doc td{padding:5px 8px;border-bottom:1px solid #e3e7ee;white-space:normal;vertical-align:top}table.doc th.n,table.doc td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.doc td.neg{color:#c0392b}table.doc tr.sec td{background:#eef1f6;font-weight:700;letter-spacing:.03em;border-bottom:1px solid #b9c0cf;padding-top:7px}
+table.doc tr.tot td{font-weight:700;border-top:1px solid #1b2130;border-bottom:1px solid #1b2130;background:#f7f9fc}table.doc tr.res td{font-weight:800;font-size:15px;border-top:2px solid #1b2130;border-bottom:3px double #1b2130;background:#f1f4f9;padding:8px}
+table.doc tr.ini td{font-style:italic;color:#5d6579}table.doc tr:nth-child(even):not(.sec):not(.tot):not(.res) td{background:#fbfcfe}
+.dsign{margin-top:26px;font-size:12px}.sigplace{margin-bottom:14px}.sigrow{display:flex;gap:40px}.sigbox{flex:1;border:1px solid #c9ceda;border-radius:4px;padding:8px 12px;min-height:96px}.sigbox b{display:block}.sigbox span{display:block;color:#5d6579}
+.dfoot{margin-top:20px;padding-top:8px;border-top:1px solid #c9ceda;font-size:10.5px;color:#5d6579;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@page{size:A4;margin:14mm 12mm 16mm}
+@page{@bottom-right{content:"Page " counter(page) " / " counter(pages);font:9pt "Segoe UI",Arial,sans-serif;color:#555}}
+@page journal{size:A4 landscape;margin:12mm 10mm 14mm}
+.sheet[data-kind=journal],.sheet[data-kind=caisse],.sheet[data-kind=banque]{page:journal}
+@media print{body[data-tab=docs] #printHead,body[data-tab=docs] .pagetitle{display:none!important}body[data-tab=docs] .sheet{box-shadow:none;border:0;border-radius:0;padding:0;margin:0;max-width:none}table.doc{font-size:9.5pt}table.doc thead{display:table-header-group}table.doc tr{break-inside:avoid}.dsign{break-inside:avoid}table.doc td.neg{color:#000}}
 table.full{width:100%;table-layout:auto}table.full th,table.full td{padding:6px 7px;font-size:14px;white-space:normal;vertical-align:top}
 table.full th.nw,table.full td.nw{white-space:nowrap}table.full th.act,table.full td.act{white-space:nowrap;width:1%}table.full tr.sel td{background:rgba(47,95,208,.10)}
 .card.fullc{padding:6px 8px;overflow-x:auto}
@@ -213,9 +230,16 @@ nav#nav button.navmini{justify-content:flex-end;font-size:13px;color:var(--mut);
   <label>Document<select id="dType" onchange="renderDoc()"><option value="journal">📒 Livre-journal (tous comptes)</option><option value="caisse">💶 Journal de caisse (recettes et paiements en espèces)</option><option value="banque">🏦 Journal de banque</option><option value="cr">📊 Compte de résultat simplifié</option><option value="bilan">⚖️ Bilan simplifié</option><option value="events">🎪 Bilan par événement</option><option value="factures">🧾 Échéancier des factures</option><option value="stocks">📦 État des stocks de livres</option><option value="clients">🤝 Synthèse par client</option></select></label>
   <button class="b p" onclick="window.print()">PDF (imprimer)</button>
   <button class="b" onclick="exportDoc('csv')">CSV</button>
-  <button class="b" onclick="exportDoc('xls')">Excel</button></div>
+  <button class="b" onclick="exportDoc('xls')">Excel</button>
+  <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dSig" checked onchange="renderDoc()"> Bloc de signatures</label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dCmp" checked onchange="renderDoc()"> Comparatif N-1 (compte de résultat)</label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dZero" checked onchange="renderDoc()"> Masquer les lignes à 0 €</label></div>
   <p class="mut" style="margin-bottom:0">Pour le PDF : dans la fenêtre d'impression, choisir « Enregistrer au format PDF ».</p></div>
- <div class="card"><h2 id="dTitle"></h2><p class="mut" id="dSub"></p><div class="tw"><table id="dTbl"></table></div></div>
+ <div class="sheet" id="docSheet">
+  <div class="dhead"><div class="dorg"><img id="dLogo" alt=""><div><b id="dOrg" style="font-size:15px"></b><br><span id="dOrgAdr"></span><br><span id="dOrgId"></span></div></div>
+   <div class="dtitle"><div class="dkind" id="dTitle"></div><div id="dSub"></div><div id="dMeta"></div></div></div>
+  <table id="dTbl" class="doc"></table>
+  <div class="dsign" id="dSign"></div>
+  <div class="dfoot" id="dFoot"></div>
+ </div>
  <div class="card noprint" id="engBox"><h3 style="margin-top:0">Créances &amp; dettes à la clôture (pour le bilan)</h3><p class="mut">Les factures non soldées de l'onglet Factures sont ajoutées automatiquement (étiquette « auto »). Ajoutez ici les autres créances ou dettes.</p>
   <div class="row"><label>Type<select id="eType"><option value="C">Créance (à recevoir)</option><option value="D">Dette (à payer)</option></select></label>
   <label>Libellé<input id="eLib"></label><label>Montant (€)<input id="eMt" inputmode="decimal" style="width:110px"></label>
@@ -305,7 +329,7 @@ function navApply(){const m=localStorage.getItem('mbd_nav')||'full';document.bod
 function navToggle(){localStorage.setItem('mbd_nav',(localStorage.getItem('mbd_nav')||'full')==='off'?'full':'off');navApply()}
 function navMini(){localStorage.setItem('mbd_nav',(localStorage.getItem('mbd_nav')||'full')==='mini'?'full':'mini');navApply()}
 navApply();
-function show(k){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+k));
+function show(k){document.body.dataset.tab=k;document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+k));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const t=TABS.find(x=>x[0]===k);if(t)$('pageTitle').textContent=t[1]+' '+t[2];renderAll();scrollTo(0,0)}
 
 /* Saisie */
@@ -373,8 +397,13 @@ function buildDoc(type){const ops=exOps(),sub=`${S.assoc} — Exercice ${X().nom
  const prod=S.cats.filter(c=>c.sens==='R'),ch=S.cats.filter(c=>c.sens==='D');
  const tP=prod.reduce((a,c)=>a+sum('R',c.id),0),tC=ch.reduce((a,c)=>a+sum('D',c.id),0),res=tP-tC;
  const f=n=>n.toFixed(2).replace('.',',');
- if(type==='cr'){const rows=[['CHARGES (décaissements)','']];ch.forEach(c=>rows.push([c.nom,f(sum('D',c.id))]));rows.push(['Total des charges',f(tC)],['PRODUITS (encaissements)','']);prod.forEach(c=>rows.push([c.nom,f(sum('R',c.id))]));rows.push(['Total des produits',f(tP)],[res>=0?'EXCÉDENT de l\'exercice':'DÉFICIT de l\'exercice',f(res)]);
-  return{title:'Compte de résultat simplifié',sub,head:['Poste','Montant (€)'],rows,numCols:[1],hdr:[0,3+ch.length-0]};}
+ if(type==='cr'){const prev=sortExos().filter(e=>e.debut<X().debut).pop(),cmp=!!prev&&(!$('dCmp')||$('dCmp').checked),po=cmp?exoOps(prev):[],
+   sp=(sens,id)=>po.filter(o=>o.sens===sens&&o.cat===id).reduce((a,o)=>a+o.montant,0),row=(n,a,b)=>cmp?[n,f(a),f(b),f(a-b)]:[n,f(a)],blank=n=>cmp?[n,'','','']:[n,''],
+   tPp=cmp?prod.reduce((a,c)=>a+sp('R',c.id),0):0,tCp=cmp?ch.reduce((a,c)=>a+sp('D',c.id),0):0,rows=[blank('CHARGES (décaissements)')];
+  const hz=!$('dZero')||$('dZero').checked,keep=(a,b)=>!hz||Math.abs(a)>0.004||Math.abs(b)>0.004;
+  ch.forEach(c=>{if(keep(sum('D',c.id),sp('D',c.id)))rows.push(row(c.nom,sum('D',c.id),sp('D',c.id)))});rows.push(row('Total des charges',tC,tCp),blank('PRODUITS (encaissements)'));prod.forEach(c=>{if(keep(sum('R',c.id),sp('R',c.id)))rows.push(row(c.nom,sum('R',c.id),sp('R',c.id)))});
+  rows.push(row('Total des produits',tP,tPp),row(res>=0?"EXCÉDENT de l'exercice":"DÉFICIT de l'exercice",res,tPp-tCp));
+  return{title:'Compte de résultat simplifié',sub,head:cmp?['Poste','Exercice '+X().nom+' (€)','Exercice '+prev.nom+' (€)','Variation (€)']:['Poste','Montant (€)'],rows,numCols:cmp?[1,2,3]:[1]};}
  const tre=openBal(X())+res,cre=[...S.eng.filter(e=>e.exo===X().id&&e.type==='C'),...facAuto(X()).filter(e=>e.type==='C')],det=[...S.eng.filter(e=>e.exo===X().id&&e.type==='D'),...facAuto(X()).filter(e=>e.type==='D')],tc=cre.reduce((a,e)=>a+e.montant,0),td=det.reduce((a,e)=>a+e.montant,0);
  const esp=ops.filter(o=>o.mode==='Espèces').reduce((a,o)=>a+signed(o),0); // espèces: mouvements
  const rows=[['ACTIF',''],['Banque (compte bancaire)',f(closeAcc('B',X()))],['Caisse (espèces)',f(closeAcc('C',X()))],['Total trésorerie à la clôture',f(tre)]];
@@ -382,9 +411,16 @@ function buildDoc(type){const ops=exOps(),sub=`${S.assoc} — Exercice ${X().nom
  det.forEach(e=>rows.push(['Dette : '+e.lib,f(e.montant)]));
  rows.push(['Fonds associatifs — report (solde initial)',f(openBal(X()))],['Résultat de l\'exercice',f(res)],['Ajustement créances nettes des dettes',f(tc-td)],['TOTAL PASSIF',f(tre+tc)]);
  return{title:'Bilan simplifié',sub,head:['Poste','Montant (€)'],rows,numCols:[1]};}
-function renderDoc(){DOC=buildDoc($('dType').value);$('dTitle').textContent=DOC.title;$('dSub').textContent=DOC.sub;
- const isH=r=>r.length===2&&r[1]===''||/^(TOTAL|Total|EXC|DÉF)/.test(r[0]);
- $('dTbl').innerHTML='<tr>'+DOC.head.map((h,i)=>`<th class="${DOC.numCols.includes(i)?'n':''}">${h}</th>`).join('')+'</tr>'+DOC.rows.map(r=>`<tr class="${/^(Livre|Journal)/.test(DOC.title)?'':isH(r)?'h':''}">`+r.map((c,i)=>`<td class="${DOC.numCols.includes(i)?'n':''}">${esc(c)}</td>`).join('')+'</tr>').join('');
+const fmtNum=t=>{const v=String(t);if(!/^-?\d+,\d{2}$/.test(v))return v;return new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(parseFloat(v.replace(',','.'))).replace('-','−')};
+function docRowClass(r){const a=r[0]||r[1]||'';if(r[0]&&r.slice(1).every(c=>c===''))return'sec';if(/^(EXCÉDENT|DÉFICIT)/.test(a))return'res';if(/^(TOTAL|Total|Solde de (caisse|banque) en fin)/.test(a))return'tot';if(r[1]==='Solde initial')return'ini';return''}
+function renderDoc(){DOC=buildDoc($('dType').value);const k=$('dType').value;$('docSheet').dataset.kind=k;
+ $('dLogo').src=LOGO;$('dOrg').textContent=S.assoc;$('dOrgAdr').textContent=S.adresse;$('dOrgId').textContent=idInfo();
+ $('dTitle').textContent=DOC.title;$('dSub').textContent='Exercice '+X().nom+' · du '+fdate(XD())+' au '+fdate(XF())+(X().closed?' · exercice clôturé':'');
+ $('dMeta').textContent='Comptabilité de trésorerie · montants en euros · édité le '+fdate(today());
+ $('dTbl').innerHTML='<thead><tr>'+DOC.head.map((h,i)=>`<th class="${DOC.numCols.includes(i)?'n':''}">${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+DOC.rows.map(r=>`<tr class="${docRowClass(r)}">`+r.map((c,i)=>{const n=DOC.numCols.includes(i),v=n?fmtNum(c):String(c);return `<td class="${n?'n':''}${n&&v.startsWith('−')&&!/Variation/.test(DOC.head[i])?' neg':''}">${esc(v)}</td>`}).join('')+'</tr>').join('')+'</tbody>';
+ const mem=re=>{const m=S.bureau.find(x=>re.test(x.fonction||'')&&!/vice|adjoint/i.test(x.fonction||''));return m?m.nom:''};
+ $('dSign').innerHTML=['journal','caisse','banque','cr','bilan'].includes(k)&&$('dSig').checked?`<div class="sigplace">Fait à ______________________, le ____ / ____ / ________</div><div class="sigrow"><div class="sigbox"><b>Le/La Trésorier·ère</b><span>${esc(mem(/tr[ée]sori/i))}</span></div><div class="sigbox"><b>Le/La Président·e</b><span>${esc(mem(/pr[ée]sident/i))}</span></div></div>`:'';
+ $('dFoot').innerHTML=`<span>${esc(S.assoc)} · ${esc(idInfo())}</span><span>${esc(S.adresse)}</span>`;
  $('engBox').style.display=$('dType').value==='bilan'?'':'none';
  $('engTbl').innerHTML=facAuto(X()).map(e=>`<tr><td>${e.type==='C'?'Créance':'Dette'} <span class="tag">auto</span></td><td>${esc(e.lib)}</td><td class="n">${eur(e.montant)}</td><td></td></tr>`).join('')+S.eng.filter(e=>e.exo===X().id).map(e=>`<tr><td>${e.type==='C'?'Créance':'Dette'}</td><td>${esc(e.lib)}</td><td class="n">${eur(e.montant)}</td><td><button class="b x" onclick="delEng('${e.id}')">✕</button></td></tr>`).join('')}
 function dl(name,mime,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -392,7 +428,8 @@ const idInfo=()=>'SIRET '+S.siret+' · APE '+S.ape+' · RNA '+S.rna;
 const fx=v=>{const t=String(v??'');return /^[=+\-@\t\r]/.test(t)&&!/^[+-]?\d[\d\s.,]*(\s?(€|%))?$/.test(t)?"'"+t:t};
 function exportDoc(fmt,d0){const d=d0||DOC,base=d.title.toLowerCase().replace(/[^a-z]+/g,'-')+'-'+XD().slice(0,4);
  if(fmt==='csv'){const q=v=>'"'+fx(v).replace(/"/g,'""')+'"';dl(base+'.csv','text/csv;charset=utf-8','\ufeff'+[[S.assoc],[S.adresse],[idInfo()],[],[d.title],[d.sub],[],d.head,...d.rows].map(r=>r.map(q).join(';')).join('\r\n'))}
- else dl(base+'.xls','application/vnd.ms-excel','<html><head><meta charset="utf-8"></head><body><h2>'+esc(S.assoc)+'</h2><p>'+esc(S.adresse+' — '+idInfo())+'</p><h3>'+esc(d.title)+'</h3><p>'+esc(d.sub)+'</p><table border="1"><tr>'+d.head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+d.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(fx(c))+'</td>').join('')+'</tr>').join('')+'</table></body></html>')}
+ else{const nc=d.numCols||[],st=r=>({sec:'background:#eef1f6;font-weight:bold',tot:'font-weight:bold;border-top:1px solid #000;background:#f7f9fc',res:'font-weight:bold;font-size:12pt;border-top:2px solid #000;background:#f1f4f9',ini:'font-style:italic;color:#555'}[docRowClass(r)]||'');
+  dl(base+'.xls','application/vnd.ms-excel','<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt}th{background:#1b2130;color:#fff;border:1px solid #1b2130;padding:4px 8px;text-align:left}td{border:1px solid #d9dde5;padding:3px 8px}</style></head><body><h2>'+esc(S.assoc)+'</h2><p>'+esc(S.adresse+' — '+idInfo())+'</p><h3>'+esc(d.title)+'</h3><p>'+esc(d.sub)+'</p><table><thead><tr>'+d.head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+d.rows.map(r=>'<tr style="'+st(r)+'">'+r.map((c,i)=>'<td'+(nc.includes(i)?' style="text-align:right"':'')+'>'+esc(fx(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table></body></html>')}}
 
 /* Données */
 function saveSettings(){S.assoc=$('sName').value||'Métro, Bulles et Dodo';S.siret=$('sSiret').value;S.ape=$('sApe').value;S.rna=$('sRna').value;S.adresse=$('sAdr').value;S.caisseInit=num($('sCaisse').value);S.banqueInit=num($('sBanque').value);S.soldeInit=S.caisseInit+S.banqueInit;save();resetF();renderAll()}
